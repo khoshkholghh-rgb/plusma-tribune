@@ -310,6 +310,47 @@
     });
   }
 
+  function adminsKey(siteKey) { return 'plusma_admins_v1_' + siteKey; }
+
+  function loadAdmins(siteKey) {
+    try {
+      var raw = localStorage.getItem(adminsKey(siteKey));
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (e) {}
+    var seeded = [{ username: 'Amir', name: 'امیر (مدیر کل)', password: 'AmirH8446', role: 'super', active: true }];
+    try { localStorage.setItem(adminsKey(siteKey), JSON.stringify(seeded)); } catch (e) {}
+    return seeded;
+  }
+
+  function saveAdmins(siteKey, list) {
+    try { localStorage.setItem(adminsKey(siteKey), JSON.stringify(list)); } catch (e) {}
+  }
+
+  function renderAdmins() {
+    var wrap = document.getElementById('adm-admins-list');
+    var list = loadAdmins(currentSiteKey);
+    var b = document.getElementById('b-admins');
+    if (b) b.textContent = String(list.length);
+    if (!wrap) return;
+    wrap.textContent = '';
+    list.forEach(function (adm, idx) {
+      var row = document.createElement('div');
+      row.className = 'adm-row-item';
+      var roleLabel = adm.role === 'super' ? 'مدیر کل اکوسیستم' : 'مدیر اختصاصی سایت';
+      row.innerHTML =
+        '<div><strong>' + esc(adm.name) + ' (<bdi dir="ltr">' + esc(adm.username) + '</bdi>)</strong>' +
+        '<span>' + roleLabel + ' · ' + (adm.active !== false ? 'فعال' : 'غیرفعال') + '</span></div>' +
+        '<div class="adm-top-actions">' +
+        '<button type="button" class="adm-btn adm-btn-sm" data-adm-toggle="' + idx + '">' + (adm.active !== false ? 'غیرفعال کردن' : 'فعال کردن') + '</button>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-adm-del="' + idx + '">حذف</button>' +
+        '</div>';
+      wrap.appendChild(row);
+    });
+  }
+
   function syncExport() {
     var out = document.getElementById('adm-json-out');
     if (out) out.value = JSON.stringify(state, null, 2);
@@ -323,6 +364,7 @@
     renderTools();
     renderPosts();
     renderLeads();
+    renderAdmins();
     updateStats();
     syncExport();
   }
@@ -336,7 +378,7 @@
       return;
     }
     if (gate) gate.hidden = true;
-    if (roleBadge) roleBadge.textContent = auth.role === 'super' ? 'مدیر کل اکوسیستم' : ('مدیر ' + state.brandFa);
+    if (roleBadge) roleBadge.textContent = auth.role === 'super' ? (auth.name + ' · مدیر کل') : (auth.name + ' · مدیر سایت');
     if (siteSelect) {
       siteSelect.value = state.domain;
       siteSelect.disabled = auth.role !== 'super';
@@ -385,6 +427,28 @@
       list.splice(Number(t.dataset.leadDel), 1);
       saveLeads(currentSiteKey, list);
       renderLeads(); updateStats();
+    }
+    if (t.dataset.admToggle !== undefined) {
+      var adms = loadAdmins(currentSiteKey);
+      var i = Number(t.dataset.admToggle);
+      if (adms[i].username.toLowerCase() === 'amir' && adms[i].active !== false) {
+        toast('حساب مدیر اصلی قابل غیرفعال سازی نیست .');
+        return;
+      }
+      adms[i].active = adms[i].active === false;
+      saveAdmins(currentSiteKey, adms);
+      renderAdmins();
+      toast('وضعیت مدیر به روز شد .');
+    }
+    if (t.dataset.admDel !== undefined) {
+      var list2 = loadAdmins(currentSiteKey);
+      var idx2 = Number(t.dataset.admDel);
+      if (list2.length <= 1) { toast('حداقل یک مدیر فعال باید در سایت باقی بماند .'); return; }
+      if (list2[idx2].username.toLowerCase() === 'amir') { toast('حساب مدیر اصلی قابل حذف نیست .'); return; }
+      list2.splice(idx2, 1);
+      saveAdmins(currentSiteKey, list2);
+      renderAdmins();
+      toast('مدیر حذف شد .');
     }
   });
 
@@ -449,7 +513,48 @@
     a.download = 'site-config-' + currentSiteKey + '.json';
     a.click();
   });
-  on('adm-switch-user', function () {
+
+  on('adm-add-admin', function () {
+    var uEl = document.getElementById('new-adm-user');
+    var nEl = document.getElementById('new-adm-name');
+    var pEl = document.getElementById('new-adm-pass');
+    var rEl = document.getElementById('new-adm-role');
+    var u = (uEl && uEl.value || '').trim();
+    var n = (nEl && nEl.value || '').trim() || u;
+    var p = (pEl && pEl.value || '').trim();
+    var r = (rEl && rEl.value) || 'site';
+    if (!u || p.length < 6) { toast('نام کاربری و رمز عبور (حداقل ۶ نویسه) را وارد کنید .'); return; }
+    var list = loadAdmins(currentSiteKey);
+    if (list.some(function (a) { return a.username.toLowerCase() === u.toLowerCase(); })) {
+      toast('این نام کاربری قبلا ثبت شده است .');
+      return;
+    }
+    list.push({ username: u, name: n, password: p, role: r, active: true });
+    saveAdmins(currentSiteKey, list);
+    uEl.value = ''; nEl.value = ''; pEl.value = '';
+    renderAdmins();
+    toast('مدیر جدید اضافه شد .');
+  });
+
+  on('adm-change-pass', function () {
+    var oldEl = document.getElementById('chg-old-pass');
+    var newEl = document.getElementById('chg-new-pass');
+    var oldP = (oldEl && oldEl.value) || '';
+    var newP = (newEl && newEl.value) || '';
+    var auth = null;
+    try { auth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null'); } catch (e) {}
+    if (!auth) return;
+    if (newP.length < 6) { toast('رمز عبور جدید باید حداقل ۶ نویسه باشد .'); return; }
+    var list = loadAdmins(currentSiteKey);
+    var me = list.find(function (a) { return a.username.toLowerCase() === String(auth.username || '').toLowerCase(); });
+    if (!me || me.password !== oldP) { toast('رمز عبور فعلی اشتباه است .'); return; }
+    me.password = newP;
+    saveAdmins(currentSiteKey, list);
+    oldEl.value = ''; newEl.value = '';
+    toast('رمز عبور با موفقیت تغییر یافت .');
+  });
+
+  on('adm-logout-btn', function () {
     sessionStorage.removeItem(AUTH_KEY);
     applyAuthUI(null);
   });
@@ -470,27 +575,37 @@
   if (authForm) {
     authForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      var role = document.getElementById('adm-login-role').value;
-      var name = document.getElementById('adm-login-name').value.trim() || 'مدیر';
-      var auth = { role: role, name: name };
+      var u = (document.getElementById('adm-login-user').value || '').trim();
+      var p = document.getElementById('adm-login-pass').value || '';
+      var errEl = document.getElementById('adm-auth-err');
+      var list = loadAdmins(currentSiteKey);
+      var found = list.find(function (a) {
+        return a.active !== false && a.username.toLowerCase() === u.toLowerCase() && a.password === p;
+      });
+      if (!found) {
+        if (errEl) { errEl.textContent = 'نام کاربری یا رمز عبور نادرست است .'; errEl.hidden = false; }
+        return;
+      }
+      if (errEl) errEl.hidden = true;
+      var auth = { username: found.username, role: found.role, name: found.name };
       sessionStorage.setItem(AUTH_KEY, JSON.stringify(auth));
       applyAuthUI(auth);
-      toast('خوش آمدید ، ' + name + ' .');
+      toast('خوش آمدید ، ' + found.name + ' .');
     });
   }
 
-  // بارگذاری تنظیمات اختصاصی همین سایت
+  // بارگذاری تنظیمات اختصاصی همین سایت (بدون ورود خودکار)
   fetch('/admin/site-config.json', { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : fallbackConfig; })
     .catch(function () { return fallbackConfig; })
     .then(function (cfg) {
       baseConfig = cfg || fallbackConfig;
       currentSiteKey = baseConfig.id || 'root';
+      loadAdmins(currentSiteKey);
       state = loadSiteState(currentSiteKey, baseConfig);
       renderAll();
       var auth = null;
       try { auth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null'); } catch (e) {}
-      if (!auth) auth = { role: 'site', name: 'مدیر سایت' };
       applyAuthUI(auth);
     });
 })();

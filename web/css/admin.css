@@ -139,3 +139,9 @@
   .adm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-grid2, .adm-grid3, .adm-toggles { grid-template-columns: minmax(0, 1fr); }
 }
+
+.adm-auth-err {
+  padding: 10px 12px; border-radius: 10px; background: rgba(220, 38, 38, .10);
+  border: 1px solid rgba(220, 38, 38, .35); color: #DC2626; font-size: 13px; font-weight: 800;
+}
+.adm-auth-err[hidden] { display: none; }

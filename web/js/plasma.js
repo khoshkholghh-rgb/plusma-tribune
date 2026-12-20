@@ -335,3 +335,102 @@
     });
   }
 })();
+
+/* منوی عمودی شناور هنگام اسکرول (بدون پوشاندن متن اصلی) */
+(function () {
+  var localLinks = document.querySelectorAll('.tsb-list a');
+  if (!localLinks.length || !document.body) return;
+  var makeSvg = function (pathD) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', 'pm-dock-ic');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', pathD);
+    s.appendChild(p);
+    return s;
+  };
+  var ICON_PATHS = {
+    layers: 'M12 2l10 5-10 5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
+    home: 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+    grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
+    book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z',
+    mail: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm0 2l8 6 8-6'
+  };
+  var dockItems = [];
+  localLinks.forEach(function (a, idx) {
+    if (idx >= 6) return;
+    var keys = ['layers', 'spark', 'grid', 'book', 'mail'];
+    dockItems.push({ href: a.getAttribute('href'), label: a.textContent.trim(), icon: ICON_PATHS[keys[idx % keys.length]] });
+  });
+  dockItems.push({ href: 'https://plusmaco.ir/', label: 'پلاسما مادر', icon: ICON_PATHS.home });
+
+  document.body.classList.add('has-side-dock');
+  var aside = document.createElement('aside');
+  aside.className = 'pm-side-dock';
+  aside.style.setProperty('--dock-accent', '#D61F69');
+  aside.setAttribute('aria-label', 'منوی دسترسی سریع');
+  var box = document.createElement('div');
+  box.className = 'pm-dock-box';
+  var toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'pm-dock-toggle';
+  toggleBtn.setAttribute('aria-expanded', 'false');
+  toggleBtn.setAttribute('aria-label', 'باز کردن منوی دسترسی سریع');
+  toggleBtn.title = 'منوی دسترسی سریع';
+  toggleBtn.appendChild(makeSvg(ICON_PATHS.layers));
+  var tLbl = document.createElement('span');
+  tLbl.className = 'pm-dock-label';
+  tLbl.textContent = 'دسترسی سریع';
+  toggleBtn.appendChild(tLbl);
+  var sep = document.createElement('div');
+  sep.className = 'pm-dock-sep';
+  var linksWrap = document.createElement('nav');
+  linksWrap.className = 'pm-dock-links';
+  linksWrap.setAttribute('aria-label', 'ناوبری شناور');
+  var dockLinkEls = [];
+  dockItems.forEach(function (item) {
+    var a = document.createElement('a');
+    a.className = 'pm-dock-link';
+    a.href = item.href;
+    a.title = item.label;
+    a.appendChild(makeSvg(item.icon));
+    var s = document.createElement('span');
+    s.className = 'pm-dock-label';
+    s.textContent = item.label;
+    a.appendChild(s);
+    linksWrap.appendChild(a);
+    dockLinkEls.push(a);
+  });
+  box.appendChild(toggleBtn);
+  box.appendChild(sep);
+  box.appendChild(linksWrap);
+  aside.appendChild(box);
+  document.body.appendChild(aside);
+
+  var setDockExpanded = function (open) {
+    aside.classList.toggle('is-expanded', open);
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggleBtn.setAttribute('aria-label', open ? 'بستن منوی دسترسی سریع' : 'باز کردن منوی دسترسی سریع');
+  };
+  toggleBtn.addEventListener('click', function () { setDockExpanded(!aside.classList.contains('is-expanded')); });
+  linksWrap.addEventListener('click', function (e) { if (e.target.closest('a')) setDockExpanded(false); });
+  document.addEventListener('click', function (e) { if (aside.classList.contains('is-expanded') && !aside.contains(e.target)) setDockExpanded(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && aside.classList.contains('is-expanded')) { setDockExpanded(false); toggleBtn.focus(); } });
+
+  var updateDockOnScroll = function () {
+    var show = window.scrollY > 140;
+    aside.classList.toggle('is-visible', show);
+    document.body.classList.toggle('is-dock-scrolled', show);
+    if (!show && aside.classList.contains('is-expanded')) setDockExpanded(false);
+    if (show) {
+      dockLinkEls.forEach(function (a) {
+        var h = a.getAttribute('href') || '';
+        a.classList.toggle('is-active', h === location.pathname);
+      });
+    }
+  };
+  window.addEventListener('scroll', updateDockOnScroll, { passive: true });
+  updateDockOnScroll();
+})();

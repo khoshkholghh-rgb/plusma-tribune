@@ -1,0 +1,22 @@
+name: Validate tribune.plusmaco.ir
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required site and nginx files
+        run: |
+          test -f web/index.html
+          test -f web/majalle/index.html
+          test -f web/robots.txt
+          test -f web/sitemap.xml
+          test -f web/admin/index.html
+          test -f deploy/nginx/tribune.plusmaco.ir.conf.template
+          ! grep -rn "\xE2\x80\x8C" web/index.html

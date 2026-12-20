@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پنل مدیریت پلاسما تریبون ؛ مدیریت بدون کدنویسی</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="پنل مدیریت یکپارچه و بدون کدنویسی پلاسما برای ویرایش محتوا ، ابزارهای هوشمند و مطالب تریبون در تمام سایت های اکوسیستم پلاسما بدون نیاز به برنامه نویسی .">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=8392aaa59b">
+<link rel="preload" href="/fonts/Vazirmatn-Variable.woff2?v=4e3fa217d3" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/design-system/tokens.css">
+<link rel="stylesheet" href="/design-system/components.css">
+<link rel="stylesheet" href="/css/plasma.css?v=0c6256b8f9">
+<link rel="stylesheet" href="/css/admin.css?v=d8915741ef">
+<script src="/js/plasma-init.js?v=1494b9db8e"></script>
+<script src="/design-system/plusma-ui.js" defer></script>
+</head>
+<body class="adm-body">
+<div class="adm-shell">
+  <aside class="adm-side" aria-label="ناوبری پنل مدیریت">
+    <div class="adm-brand">
+      <a href="/"><picture><source type="image/webp" srcset="/img/logo-plusma.webp?v=6c478f5258"><img class="th-light" src="/img/logo-plusma.png?v=0a112a36e0" alt="پلاسما" width="945" height="328"></picture><picture><source type="image/webp" srcset="/img/logo-plusma-dark.webp?v=e1b8405377"><img class="th-dark" src="/img/logo-plusma-dark.png?v=f3775bdf11" alt="پلاسما" width="945" height="328"></picture></a>
+      <span class="adm-role">CMS اکوسیستم</span>
+    </div>
+
+    <nav class="adm-nav" role="tablist">
+      <button type="button" class="adm-tab is-active" data-panel="p-overview">داشبورد و محتوای صفحه اول</button>
+      <button type="button" class="adm-tab" data-panel="p-tools">مدیریت ابزارها (تدبیر ، دانا ، تدوین ، بردار)</button>
+      <button type="button" class="adm-tab" data-panel="p-tribune">مدیریت مطالب تریبون</button>
+      <button type="button" class="adm-tab" data-panel="p-export">خروجی و انتشار خودکار</button>
+    </nav>
+
+    <div class="adm-side-foot">
+      <button type="button" class="adm-btn theme-toggle" aria-label="تغییر تم روشن و تیره">تغییر پوسته روشن / تیره</button>
+      <a class="adm-side-link" href="/">مشاهده سایت اصلی ←</a>
+    </div>
+  </aside>
+
+  <main class="adm-main">
+    <header class="adm-top">
+      <div>
+        <h1>پنل مدیریت یکپارچه پلاسما</h1>
+        <p>ویرایش کامل متن ها ، ابزارها ، تماس و مطالب تریبون برای تمام سایت های اکوسیستم بدون نیاز به کدنویسی .</p>
+      </div>
+      <div class="adm-top-actions">
+        <button type="button" class="adm-btn" id="adm-reset-btn">بازنشانی پیش فرض</button>
+        <button type="button" class="adm-btn adm-btn-primary" id="adm-save-btn">ذخیره پیش نویس</button>
+      </div>
+    </header>
+
+    <section class="adm-stats" aria-label="آمار کلی">
+      <div class="adm-stat"><small>سایت های اکوسیستم</small><b>۱۰</b></div>
+      <div class="adm-stat"><small>ابزارهای هوشمند</small><b>۵</b></div>
+      <div class="adm-stat"><small>ابزارهای فعال</small><b>۳</b></div>
+      <div class="adm-stat"><small>وضعیت انتشار</small><b>آماده</b></div>
+    </section>
+
+    <section id="p-overview" class="adm-panel">
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>انتخاب سایت و تنظیمات بخش اول (Hero)</h2></div>
+        <div class="adm-grid2">
+          <div class="adm-field">
+            <label for="f-site">سایت هدف</label>
+            <select id="f-site">
+              <option value="plusmaco.ir">سایت مادر پلاسما (plusmaco.ir)</option>
+              <option value="qc.plusmaco.ir">پلاسما کنترل کیفیت (qc.plusmaco.ir)</option>
+              <option value="academy.plusmaco.ir">پلاسما آکادمی (academy.plusmaco.ir)</option>
+              <option value="clinic.plusmaco.ir">پلاسما کلینیک (clinic.plusmaco.ir)</option>
+              <option value="tribune.plusmaco.ir">پلاسما تریبون (tribune.plusmaco.ir)</option>
+              <option value="branding.plusmaco.ir">پلاسما برندینگ (branding.plusmaco.ir)</option>
+            </select>
+          </div>
+          <div class="adm-field">
+            <label for="f-hero-pill">شعار بالای تیتر</label>
+            <input id="f-hero-pill" type="text">
+          </div>
+          <div class="adm-field full">
+            <label for="f-hero-title">تیتر اصلی صفحه (H1)</label>
+            <input id="f-hero-title" type="text">
+          </div>
+          <div class="adm-field full">
+            <label for="f-hero-sub">زیرتیتر توضیحی</label>
+            <textarea id="f-hero-sub"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>اطلاعات تماس سازمانی</h2></div>
+        <div class="adm-grid2">
+          <div class="adm-field"><label for="f-phone">شماره تماس</label><input id="f-phone" type="text"></div>
+          <div class="adm-field"><label for="f-email">ایمیل سازمانی</label><input id="f-email" type="email" dir="ltr"></div>
+          <div class="adm-field full"><label for="f-address">نشانی دفتر</label><input id="f-address" type="text"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="p-tools" class="adm-panel" hidden>
+      <div id="adm-tools-list"></div>
+    </section>
+
+    <section id="p-tribune" class="adm-panel" hidden>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>افزودن مطلب تازه به تریبون</h2></div>
+        <div class="adm-grid2">
+          <div class="adm-field"><label for="p-title">عنوان مطلب</label><input id="p-title" type="text" placeholder="عنوان مقاله یا یادداشت تخصصی"></div>
+          <div class="adm-field"><label for="p-salon">سالن تخصصی</label><select id="p-salon"><option>مجله</option><option>نقشه راه پروژه</option><option>رسانه</option><option>پرسش و پاسخ</option><option>ابزارخانه</option></select></div>
+          <div class="adm-field full"><label for="p-summary">چکیده مطلب</label><textarea id="p-summary" placeholder="خلاصه یک یا دو خطی برای نمایش در کارت تریبون"></textarea></div>
+        </div>
+        <div class="adm-top-actions">
+          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-post">افزودن مطلب</button>
+        </div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>فهرست مطالب تریبون</h2></div>
+        <div id="adm-posts-list" class="adm-list"></div>
+      </div>
+    </section>
+
+    <section id="p-export" class="adm-panel" hidden>
+      <div class="adm-card">
+        <div class="adm-card-h">
+          <h2>خروجی ساختاریافته برای انتشار خودکار (edits.json)</h2>
+          <div class="adm-top-actions">
+            <button type="button" class="adm-btn" id="adm-copy-json">کپی JSON</button>
+            <button type="button" class="adm-btn adm-btn-primary" id="adm-download-json">دانلود فایل تنظیمات</button>
+          </div>
+        </div>
+        <textarea id="adm-export-json" class="adm-json" readonly></textarea>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="adm-toast" class="adm-toast" role="status" aria-live="polite" hidden></div>
+<script src="/js/plasma.js?v=655c59e907" defer></script>
+<script src="/js/admin.js?v=df2667665c" defer></script>
+</body>
+</html>

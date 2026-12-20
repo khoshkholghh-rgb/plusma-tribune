@@ -1,0 +1,150 @@
+/* استایل اختصاصی سایت های اکوسیستم پلاسما روی پوسته مشترک */
+.eco-site { --sub-accent: #17665A; --sub-soft: rgba(23, 102, 90, .10); }
+.eco-site .head-cta {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  box-shadow: none; font-weight: 700;
+}
+.eco-site .head-cta:hover { color: var(--text); border-color: var(--muted); background: var(--soft); }
+
+/* نوار ناوبری محلی زیرمجموعه (غیرچسبان در موبایل تا دو نوار چسبان همزمان نباشد) */
+.eco-local-bar { background: var(--card); border-bottom: 1px solid var(--line); }
+.eco-local-in {
+  max-width: 1280px; margin: 0 auto; padding: 10px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.eco-local-brand { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.eco-local-brand img { height: 28px; width: auto; }
+.eco-local-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+.eco-local-nav a {
+  font-size: 13.5px; font-weight: 700; color: var(--muted); padding: 7px 12px;
+  border-radius: 10px; white-space: nowrap; transition: color .15s, background-color .15s;
+}
+.eco-local-nav a:hover { color: var(--sub-accent); background: var(--sub-soft); }
+.eco-local-cta {
+  padding: 8px 16px; font-size: 13.5px; font-weight: 800; border-radius: 12px;
+  background: var(--sub-accent); color: #FFFFFF; white-space: nowrap; flex-shrink: 0;
+}
+.eco-local-cta:hover { color: #FFFFFF; filter: brightness(.92); }
+
+/* هیروی اختصاصی */
+.eco-hero {
+  position: relative; padding: 54px 0 44px;
+  background: radial-gradient(800px 380px at 85% 0%, var(--sub-soft), transparent 65%);
+  border-bottom: 1px solid var(--line);
+}
+.eco-hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 36px; align-items: center; }
+.eco-kicker {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line); color: var(--sub-accent);
+  font-size: 12.5px; font-weight: 800; margin-bottom: 12px;
+}
+.eco-hero h1 { margin: 0 0 14px; font-size: clamp(28px, 3.8vw, 44px); font-weight: 900; line-height: 1.35; }
+.eco-hero-lead { font-size: 16.5px; color: var(--muted); line-height: 1.9; margin-bottom: 22px; max-width: 620px; }
+.eco-hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.eco-btn-accent { background: var(--sub-accent); color: #FFFFFF; }
+.eco-btn-accent:hover { color: #FFFFFF; filter: brightness(.92); }
+
+.eco-hero-card {
+  padding: 24px; border-radius: 26px; background: var(--card); border: 1px solid var(--line);
+  border-top: 4px solid var(--sub-accent); box-shadow: 0 28px 56px -38px rgba(20, 43, 59, .45);
+}
+.eco-hc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.eco-hc-head img { height: 32px; width: auto; }
+.eco-hc-tag { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--sub-soft); color: var(--sub-accent); }
+.eco-hc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.eco-hc-list li {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: var(--soft); font-size: 13.5px; font-weight: 700;
+}
+.eco-hc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sub-accent); flex: none; }
+
+/* بخش های محتوایی */
+.eco-sec { padding: 56px 0 8px; }
+.eco-sec-h { max-width: 760px; margin-bottom: 26px; }
+.eco-sec-h .eyebrow { color: var(--sub-accent); }
+.eco-sec-h h2 { margin: 6px 0 10px; font-size: clamp(24px, 3.2vw, 34px); font-weight: 900; line-height: 1.35; }
+.eco-sec-h p { font-size: 15.5px; color: var(--muted); }
+
+/* ماژول تعاملی مشترک */
+.eco-box {
+  padding: 26px; border-radius: 26px; background: var(--card); border: 1px solid var(--line);
+  box-shadow: 0 22px 48px -36px rgba(20, 43, 59, .35);
+}
+.eco-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.eco-tab-btn {
+  font-family: inherit; font-size: 13.5px; font-weight: 800; padding: 9px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--soft); color: var(--muted); cursor: pointer;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.eco-tab-btn:hover { color: var(--text); border-color: var(--sub-accent); }
+.eco-tab-btn.is-active { background: var(--sub-accent); color: #FFFFFF; border-color: var(--sub-accent); }
+
+.eco-opt-panel { padding: 20px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line); }
+.eco-opt-panel p { font-size: 15.5px; color: var(--text); font-weight: 600; margin-bottom: 14px; line-height: 1.85; }
+.eco-opt-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.eco-opt-items li { padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 13.5px; font-weight: 700; }
+
+/* تریبون: جستجو و کارت مقالات */
+.trb-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.trb-search {
+  min-width: 260px; flex: 1; max-width: 360px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px;
+}
+.trb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.trb-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 18px;
+  border-radius: 18px; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+}
+.trb-card:hover { border-color: var(--sub-accent); }
+.trb-card small { font-size: 12px; font-weight: 800; color: var(--sub-accent); }
+.trb-card h3 { margin: 0; font-size: 16px; font-weight: 900; line-height: 1.55; }
+.trb-card span { font-size: 12.5px; color: var(--muted); }
+.trb-card[hidden] { display: none; }
+
+/* کلینیک: خودارزیابی ۴ محوری */
+.cli-axes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.cli-axis { padding: 14px 16px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.cli-axis strong { font-size: 14px; font-weight: 800; }
+.cli-levels { display: flex; gap: 6px; }
+.cli-lvl {
+  flex: 1; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+  color: var(--muted); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.cli-lvl.is-active { background: var(--sub-accent); color: #FFFFFF; border-color: var(--sub-accent); }
+.cli-result { padding: 16px 18px; border-radius: 16px; background: var(--sub-soft); border: 1px solid var(--sub-accent); }
+.cli-result b { display: block; font-size: 15px; font-weight: 900; margin-bottom: 4px; }
+.cli-result span { font-size: 14px; color: var(--text); }
+
+/* ویژگی ها و سوالات متداول */
+.eco-feats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.eco-feat { padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+.eco-feat strong { display: block; font-size: 16.5px; font-weight: 900; margin-bottom: 6px; }
+.eco-feat span { font-size: 14px; color: var(--muted); line-height: 1.85; }
+
+.eco-faq { display: grid; gap: 10px; }
+.eco-faq details { padding: 16px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.eco-faq summary { font-weight: 800; font-size: 15.5px; cursor: pointer; }
+.eco-faq p { margin-top: 10px; font-size: 14.5px; color: var(--muted); line-height: 1.85; }
+
+/* فرم ارتباط */
+.eco-contact { padding: 56px 0 64px; }
+.eco-form-card { padding: 28px; border-radius: 26px; background: var(--card); border: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 28px; align-items: start; }
+.eco-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.eco-form-grid .full { grid-column: 1 / -1; }
+.eco-form-grid input, .eco-form-grid textarea {
+  width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px;
+}
+.eco-form-grid textarea { min-height: 92px; resize: vertical; }
+.eco-form-msg { margin-top: 10px; font-size: 13.5px; font-weight: 800; color: var(--sub-accent); }
+
+@media (max-width: 900px) {
+  .eco-hero-grid, .eco-form-card { grid-template-columns: minmax(0, 1fr); }
+  .trb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eco-opt-items { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .eco-local-in { flex-wrap: wrap; }
+  .eco-local-cta { display: none; }
+  .cli-axes, .eco-feats, .trb-grid, .eco-form-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,36 +1,66 @@
 (function () {
-  var STORAGE_KEY = 'plusma_cms_draft_v1';
+  var AUTH_KEY = 'plusma_admin_auth_v2';
 
-  var defaultState = {
-    site: 'plusmaco.ir',
-    heroTitle: 'پلاسما ؛ اکوسیستم هوشمند صنعت ساختمان',
-    heroSub: 'تخصص ها ، خدمات و ابزارهای هوشمند متصل به یک هسته داده مشترک ؛ برای تصمیم دقیق ، مدیریت یکپارچه و اجرای حرفه ای .',
-    heroPill: 'پیش بینی کن ، برنامه بریز ، پیش برو',
+  var fallbackConfig = {
+    id: 'root',
+    domain: location.hostname || 'plusmaco.ir',
+    brandFa: 'پلاسما',
+    accent: '#1C75BC',
+    kicker: 'پیش بینی کن ، برنامه بریز ، پیش برو',
+    h1: 'پلاسما ؛ اکوسیستم هوشمند صنعت ساختمان',
+    lead: 'تخصص ها ، خدمات و ابزارهای هوشمند متصل به یک هسته داده مشترک ؛ برای تصمیم دقیق ، مدیریت یکپارچه و اجرای حرفه ای .',
+    primaryCta: { label: 'آشنایی با اکوسیستم', href: '#ecosystem' },
+    secondaryCta: { label: 'شروع همکاری', href: '#contact' },
+    seoTitle: 'پلاسما ؛ اکوسیستم هوشمند صنعت ساختمان ، مهندسی و کسب و کار',
+    seoDesc: 'اکوسیستم هوشمند صنعت ساختمان با ۱۰ شرکت تخصصی و ابزارهای هوشمند تدبیر ، تدوین ، دانا ، بردار و مدار هوشمند .',
     contactPhone: '۰۹۲۱۳۸۳۵۴۷۸',
     contactEmail: 'info@plusmaco.ir',
     contactAddress: 'اصفهان ، خیابان شریف واقفی ، کوی شهید شایسته ، پلاک ۲۹',
-    tools: [
-      { id: 'tadbir', name: 'تدبیر', oldName: 'تصمیم یار', status: 'فعال', url: '/products/tasmim-yar/', desc: 'هزینه ، سود ، برآورد مصالح و جریان نقدی پروژه را پیش از خرید زمین یا شروع ساخت می سنجد .' },
-      { id: 'dana', name: 'دانا', oldName: 'قانون یار', status: 'فعال', url: '/products/qanun-yar/', desc: 'پرسش و پاسخ هوشمند مقررات ملی ساختمان ، ضوابط شهرسازی و ایمنی ، همراه با استناد به منبع .' },
-      { id: 'tadvin', name: 'تدوین', oldName: 'قرارداد یار', status: 'فعال', url: '/products/gharardad-yar/', desc: 'شناخت ریسک های قراردادی ساختمان ، تحلیل بندها و تهیه پیش نویس اولیه قراردادهای پیمانکاری و مشارکت .' },
-      { id: 'bardar', name: 'بردار', oldName: 'پیمانکار یار', status: 'به زودی', url: '/products/peymankar-yar/', desc: 'قیمت گذاری ، قرارداد ، پروژه ، تامین و حساب طرف محور پیمانکاری در یک جریان ساده و موبایل محور .' },
-      { id: 'madar', name: 'مدار هوشمند', oldName: 'مدار', status: 'به زودی', url: '/products/madar/', desc: 'مرکز فرماندهی سازمان و پروژه ها با ۱۴ واحد متصل به یک هسته داده واحد .' }
+    sections: { metrics: true, interactive: true, features: true, workflow: true, synergy: true, faq: true },
+    features: [
+      ['مهندسی', 'پلاسما فنی مهندسی', 'طراحی ، PMO ، BIM ، مهندسی هزینه و مدیریت ایمنی HSE .'],
+      ['کیفیت', 'پلاسما کنترل کیفیت', 'بازرسی مستقل کارگاهی ، تایید مصالح و مدیریت عدم انطباق (NCR) .'],
+      ['فناوری', 'پلاسما تک', 'نرم افزار ، داده و هوش مصنوعی اختصاصی صنعت ساختمان .'],
+      ['مالی', 'پلاسما فایننس', 'حسابداری پروژه محور ، سامانه مودیان و تامین مالی .']
     ],
-    posts: [
-      { title: 'راهنمای تصمیم ساخت و کنترل ریسک پیش از خرید زمین', salon: 'مجله', status: 'منتشر شده', summary: 'بررسی شاخص های کلیدی امکان سنجی اقتصادی و فنی پیش از شروع پروژه ساختمانی .' },
-      { title: 'الزامات کنترل کیفیت مرحله ای در اسکلت و تاسیسات', salon: 'نقشه راه پروژه', status: 'منتشر شده', summary: 'چک لیست نقاط بحرانی بازرسی پیش از پوشاندن کار برای کاهش دوباره کاری .' }
+    workflow: [
+      ['ارزیابی و نیازسنجی', 'بررسی وضعیت فعلی پروژه یا سازمان و شناسایی ریسک ها .'],
+      ['طراحی راهکار و قرارداد', 'تعیین نقشه راه اجرایی و انتخاب خدمات یا ابزارهای مورد نیاز .'],
+      ['اجرا و پایش مستمر', 'همراهی تیم تخصصی همراه با گزارش دهی شفاف دوره ای .'],
+      ['تحویل و بهبود پایدار', 'تحویل مستند خروجی ها و انتقال دانش به تیم کارفرما .']
+    ],
+    faqs: [
+      ['چگونه می توان از خدمات اکوسیستم استفاده کرد؟', 'از طریق فرم تماس یا ورود مستقیم به سایت هر شرکت تخصصی می توانید درخواست خود را ثبت کنید .']
     ]
   };
 
-  function loadState() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return JSON.parse(JSON.stringify(defaultState));
+  var defaultTools = [
+    { id: 'tadbir', name: 'تدبیر', status: 'فعال', url: 'https://plusmaco.ir/products/tasmim-yar/', desc: 'برآورد ۱۱۲ قلمی ، امکان سنجی و تحلیل سود و جریان نقدی پروژه .' },
+    { id: 'tadvin', name: 'تدوین', status: 'فعال', url: 'https://plusmaco.ir/products/gharardad-yar/', desc: 'شناخت ریسک های قراردادی و تنظیم پیش نویس قراردادهای ساختمانی .' },
+    { id: 'dana', name: 'دانا', status: 'فعال', url: 'https://plusmaco.ir/products/qanun-yar/', desc: 'پاسخگویی هوشمند به مقررات ملی ساختمان و ضوابط شهرسازی با استناد .' },
+    { id: 'bardar', name: 'بردار', status: 'به زودی', url: 'https://plusmaco.ir/products/peymankar-yar/', desc: 'مدیریت پروژه ، صورت وضعیت ، تامین و حساب طرف محور پیمانکاری .' },
+    { id: 'madar', name: 'مدار هوشمند', status: 'به زودی', url: 'https://plusmaco.ir/products/madar/', desc: 'مرکز فرماندهی سازمان و پروژه ها با ۱۴ ماژول متصل به یک هسته داده .' }
+  ];
+
+  var defaultPosts = [
+    { title: 'راهنمای تصمیم ساخت و کنترل ریسک پیش از خرید زمین', salon: 'مجله', status: 'منتشر شده', summary: 'بررسی شاخص های کلیدی امکان سنجی اقتصادی و فنی پیش از شروع پروژه ساختمانی .' },
+    { title: 'الزامات کنترل کیفیت مرحله ای در اسکلت و تاسیسات', salon: 'نقشه راه پروژه', status: 'منتشر شده', summary: 'چک لیست نقاط بحرانی بازرسی پیش از پوشاندن کار برای کاهش دوباره کاری .' }
+  ];
+
+  var baseConfig = JSON.parse(JSON.stringify(fallbackConfig));
+  var state = null;
+  var currentSiteKey = 'root';
+
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  var state = loadState();
+  function storageKey(siteKey) { return 'plusma_cms_site_' + siteKey; }
+  function leadsKey(siteKey) { return 'plusma_leads_' + siteKey; }
 
   function toast(msg) {
     var el = document.getElementById('adm-toast');
@@ -38,25 +68,97 @@
     el.textContent = msg;
     el.hidden = false;
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.hidden = true; }, 2800);
+    toast._t = setTimeout(function () { el.hidden = true; }, 3000);
+  }
+
+  function buildInitialState(cfg) {
+    return {
+      id: cfg.id || 'root',
+      domain: cfg.domain || 'plusmaco.ir',
+      brandFa: cfg.brandFa || 'پلاسما',
+      accent: cfg.accent || '#1C75BC',
+      kicker: cfg.kicker || '',
+      h1: cfg.h1 || '',
+      lead: cfg.lead || '',
+      cta1Label: (cfg.primaryCta && cfg.primaryCta.label) || 'شروع',
+      cta1Href: (cfg.primaryCta && cfg.primaryCta.href) || '#interactive',
+      cta2Label: (cfg.secondaryCta && cfg.secondaryCta.label) || 'تماس و همکاری',
+      cta2Href: (cfg.secondaryCta && cfg.secondaryCta.href) || '#contact',
+      seoTitle: cfg.seoTitle || cfg.title || '',
+      seoDesc: cfg.seoDesc || cfg.description || '',
+      contactPhone: cfg.contactPhone || '۰۹۲۱۳۸۳۵۴۷۸',
+      contactEmail: cfg.contactEmail || 'info@plusmaco.ir',
+      contactAddress: cfg.contactAddress || 'اصفهان ، خیابان شریف واقفی ، کوی شهید شایسته ، پلاک ۲۹',
+      sections: Object.assign({ metrics: true, interactive: true, features: true, workflow: true, synergy: true, faq: true }, cfg.sections || {}),
+      features: (cfg.features || []).map(function (f) {
+        return f.length === 3 ? { tag: f[0], title: f[1], desc: f[2] } : { tag: 'تخصص', title: f[0], desc: f[1] };
+      }),
+      workflow: (cfg.workflow || []).map(function (w) { return { title: w[0], desc: w[1] }; }),
+      faqs: (cfg.faqs || []).map(function (q) { return { q: q[0], a: q[1] }; }),
+      tools: JSON.parse(JSON.stringify(defaultTools)),
+      posts: JSON.parse(JSON.stringify(defaultPosts))
+    };
+  }
+
+  function loadSiteState(siteKey, cfg) {
+    try {
+      var raw = localStorage.getItem(storageKey(siteKey));
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return buildInitialState(cfg);
+  }
+
+  function loadLeads(siteKey) {
+    try {
+      var raw = localStorage.getItem(leadsKey(siteKey));
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [];
+  }
+
+  function saveLeads(siteKey, list) {
+    try { localStorage.setItem(leadsKey(siteKey), JSON.stringify(list)); } catch (e) {}
   }
 
   function saveState() {
+    readFormInputs();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey(currentSiteKey), JSON.stringify(state));
+      updateStats();
       syncExport();
-      toast('تغییرات در پیش نویس محلی ذخیره شد .');
+      toast('تغییرات با موفقیت ذخیره شد و روی پیش نمایش سایت فعال گردید .');
     } catch (e) {
-      toast('خطا در ذخیره سازی پیش نویس .');
+      toast('خطا در ذخیره سازی اطلاعات .');
     }
   }
 
-  function syncInputs() {
+  function updateStats() {
+    var setText = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = String(val); };
+    var leads = loadLeads(currentSiteKey);
+    setText('st-feats', state.features.length);
+    setText('st-faqs', state.faqs.length);
+    setText('st-leads', leads.length);
+    setText('b-feats', state.features.length);
+    setText('b-posts', state.posts.length);
+    setText('b-leads', leads.length);
+    setText('adm-current-site-label', state.brandFa + ' (' + state.domain + ')');
+    setText('adm-page-h1', 'مدیریت ' + state.brandFa);
+    var liveLink = document.getElementById('adm-live-url');
+    if (liveLink) liveLink.href = currentSiteKey === baseConfig.id ? '/' : ('https://' + state.domain + '/');
+  }
+
+  function syncFormInputs() {
     var map = {
-      'f-site': 'site',
-      'f-hero-pill': 'heroPill',
-      'f-hero-title': 'heroTitle',
-      'f-hero-sub': 'heroSub',
+      'f-hero-pill': 'kicker',
+      'f-accent': 'accent',
+      'f-hero-title': 'h1',
+      'f-hero-sub': 'lead',
+      'f-cta1-label': 'cta1Label',
+      'f-cta1-href': 'cta1Href',
+      'f-cta2-label': 'cta2Label',
+      'f-cta2-href': 'cta2Href',
+      'f-seo-title': 'seoTitle',
+      'f-seo-desc': 'seoDesc',
       'f-phone': 'contactPhone',
       'f-email': 'contactEmail',
       'f-address': 'contactAddress'
@@ -64,6 +166,89 @@
     Object.keys(map).forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.value = state[map[id]] || '';
+    });
+    ['metrics', 'interactive', 'features', 'workflow', 'synergy', 'faq'].forEach(function (k) {
+      var cb = document.getElementById('t-' + k);
+      if (cb) cb.checked = state.sections[k] !== false;
+    });
+  }
+
+  function readFormInputs() {
+    var map = {
+      'f-hero-pill': 'kicker',
+      'f-accent': 'accent',
+      'f-hero-title': 'h1',
+      'f-hero-sub': 'lead',
+      'f-cta1-label': 'cta1Label',
+      'f-cta1-href': 'cta1Href',
+      'f-cta2-label': 'cta2Label',
+      'f-cta2-href': 'cta2Href',
+      'f-seo-title': 'seoTitle',
+      'f-seo-desc': 'seoDesc',
+      'f-phone': 'contactPhone',
+      'f-email': 'contactEmail',
+      'f-address': 'contactAddress'
+    };
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) state[map[id]] = el.value.trim();
+    });
+    ['metrics', 'interactive', 'features', 'workflow', 'synergy', 'faq'].forEach(function (k) {
+      var cb = document.getElementById('t-' + k);
+      if (cb) state.sections[k] = cb.checked;
+    });
+  }
+
+  function renderFeatures() {
+    var wrap = document.getElementById('adm-feats-list');
+    if (!wrap) return;
+    wrap.textContent = '';
+    state.features.forEach(function (item, idx) {
+      var card = document.createElement('div');
+      card.className = 'adm-item-card';
+      card.innerHTML =
+        '<div class="adm-item-head"><strong>خدمت #' + (idx + 1) + '</strong>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-del-feat="' + idx + '">حذف</button></div>' +
+        '<div class="adm-grid2">' +
+        '<div class="adm-field"><label>برچسب</label><input data-fidx="' + idx + '" data-fkey="tag" value="' + esc(item.tag) + '"></div>' +
+        '<div class="adm-field"><label>عنوان خدمت</label><input data-fidx="' + idx + '" data-fkey="title" value="' + esc(item.title) + '"></div>' +
+        '<div class="adm-field full"><label>توضیح</label><textarea data-fidx="' + idx + '" data-fkey="desc">' + esc(item.desc) + '</textarea></div>' +
+        '</div>';
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderWorkflow() {
+    var wrap = document.getElementById('adm-steps-list');
+    if (!wrap) return;
+    wrap.textContent = '';
+    state.workflow.forEach(function (item, idx) {
+      var card = document.createElement('div');
+      card.className = 'adm-item-card';
+      card.innerHTML =
+        '<div class="adm-item-head"><strong>مرحله ' + (idx + 1) + '</strong>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-del-step="' + idx + '">حذف</button></div>' +
+        '<div class="adm-grid2">' +
+        '<div class="adm-field full"><label>عنوان مرحله</label><input data-widx="' + idx + '" data-wkey="title" value="' + esc(item.title) + '"></div>' +
+        '<div class="adm-field full"><label>توضیح</label><textarea data-widx="' + idx + '" data-wkey="desc">' + esc(item.desc) + '</textarea></div>' +
+        '</div>';
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderFaqs() {
+    var wrap = document.getElementById('adm-faqs-list');
+    if (!wrap) return;
+    wrap.textContent = '';
+    state.faqs.forEach(function (item, idx) {
+      var card = document.createElement('div');
+      card.className = 'adm-item-card';
+      card.innerHTML =
+        '<div class="adm-item-head"><strong>پرسش #' + (idx + 1) + '</strong>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-del-faq="' + idx + '">حذف</button></div>' +
+        '<div class="adm-field"><label>متن پرسش</label><input data-qidx="' + idx + '" data-qkey="q" value="' + esc(item.q) + '"></div>' +
+        '<div class="adm-field"><label>پاسخ</label><textarea data-qidx="' + idx + '" data-qkey="a">' + esc(item.a) + '</textarea></div>';
+      wrap.appendChild(card);
     });
   }
 
@@ -73,27 +258,15 @@
     wrap.textContent = '';
     state.tools.forEach(function (tool, idx) {
       var card = document.createElement('div');
-      card.className = 'adm-card';
+      card.className = 'adm-item-card';
       card.innerHTML =
-        '<div class="adm-card-h"><h2>' + tool.name + ' (' + tool.oldName + ')</h2><span class="badge ' + (tool.status === 'فعال' ? 'badge-live' : 'badge-soon') + '">' + tool.status + '</span></div>' +
+        '<div class="adm-item-head"><strong>' + esc(tool.name) + '</strong><span class="adm-pill">' + esc(tool.status) + '</span></div>' +
         '<div class="adm-grid2">' +
-        '<div class="adm-field"><label>نام ابزار</label><input data-tidx="' + idx + '" data-tkey="name" value="' + tool.name + '"></div>' +
-        '<div class="adm-field"><label>وضعیت انتشار</label><select data-tidx="' + idx + '" data-tkey="status"><option value="فعال"' + (tool.status === 'فعال' ? ' selected' : '') + '>فعال</option><option value="به زودی"' + (tool.status === 'به زودی' ? ' selected' : '') + '>به زودی</option></select></div>' +
-        '<div class="adm-field full"><label>توضیح کوتاه</label><textarea data-tidx="' + idx + '" data-tkey="desc">' + tool.desc + '</textarea></div>' +
+        '<div class="adm-field"><label>نام ابزار</label><input data-tidx="' + idx + '" data-tkey="name" value="' + esc(tool.name) + '"></div>' +
+        '<div class="adm-field"><label>وضعیت</label><select data-tidx="' + idx + '" data-tkey="status"><option' + (tool.status === 'فعال' ? ' selected' : '') + '>فعال</option><option' + (tool.status === 'به زودی' ? ' selected' : '') + '>به زودی</option></select></div>' +
+        '<div class="adm-field full"><label>توضیح کوتاه</label><textarea data-tidx="' + idx + '" data-tkey="desc">' + esc(tool.desc) + '</textarea></div>' +
         '</div>';
       wrap.appendChild(card);
-    });
-    wrap.querySelectorAll('[data-tidx]').forEach(function (inp) {
-      inp.addEventListener('input', function () {
-        var i = +inp.getAttribute('data-tidx');
-        var k = inp.getAttribute('data-tkey');
-        state.tools[i][k] = inp.value;
-      });
-      inp.addEventListener('change', function () {
-        var i = +inp.getAttribute('data-tidx');
-        var k = inp.getAttribute('data-tkey');
-        state.tools[i][k] = inp.value;
-      });
     });
   }
 
@@ -101,135 +274,223 @@
     var wrap = document.getElementById('adm-posts-list');
     if (!wrap) return;
     wrap.textContent = '';
-    state.posts.forEach(function (post, idx) {
+    state.posts.forEach(function (p, idx) {
       var row = document.createElement('div');
       row.className = 'adm-row-item';
-      var info = document.createElement('div');
-      var st = document.createElement('strong');
-      st.textContent = post.title;
-      var sp = document.createElement('span');
-      sp.textContent = post.salon + ' · ' + post.status + ' — ' + post.summary;
-      info.appendChild(st);
-      info.appendChild(sp);
-      var del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'adm-btn';
-      del.textContent = 'حذف';
-      del.addEventListener('click', function () {
-        state.posts.splice(idx, 1);
-        renderPosts();
-        saveState();
-      });
-      row.appendChild(info);
-      row.appendChild(del);
+      row.innerHTML =
+        '<div><strong>' + esc(p.title) + '</strong><span>' + esc(p.salon) + ' · ' + esc(p.summary) + '</span></div>' +
+        '<div class="adm-top-actions"><button type="button" class="adm-btn adm-btn-sm" data-toggle-post="' + idx + '">' + esc(p.status) + '</button>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-del-post="' + idx + '">حذف</button></div>';
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderLeads() {
+    var wrap = document.getElementById('adm-leads-list');
+    if (!wrap) return;
+    var leads = loadLeads(currentSiteKey);
+    wrap.textContent = '';
+    if (!leads.length) {
+      wrap.innerHTML = '<div class="adm-item-card"><strong>هنوز درخواستی ثبت نشده است</strong><span>وقتی کاربری فرم تماس این سایت را تکمیل کند ، مشخصات آن بلافاصله اینجا نمایش داده می شود .</span></div>';
+      return;
+    }
+    leads.forEach(function (ld, idx) {
+      var cls = ld.status === 'تکمیل شده' ? 'is-done' : (ld.status === 'جدید' ? 'is-new' : '');
+      var row = document.createElement('div');
+      row.className = 'adm-row-item';
+      row.innerHTML =
+        '<div><strong>' + esc(ld.name) + ' · ' + esc(ld.phone) + '</strong>' +
+        '<span>' + esc(ld.org || 'بدون نام سازمان') + ' — ' + esc(ld.note || 'بدون توضیح') + ' (' + esc(ld.date || '') + ')</span></div>' +
+        '<div class="adm-top-actions">' +
+        '<span class="adm-pill ' + cls + '">' + esc(ld.status || 'جدید') + '</span>' +
+        '<button type="button" class="adm-btn adm-btn-sm" data-lead-next="' + idx + '">تغییر وضعیت</button>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-lead-del="' + idx + '">حذف</button>' +
+        '</div>';
       wrap.appendChild(row);
     });
   }
 
   function syncExport() {
-    var out = document.getElementById('adm-export-json');
-    if (!out) return;
-    var payload = {
-      site: state.site,
-      updatedAt: new Date().toISOString(),
-      edits: [
-        { path: '/', selector: '.hero-pill', to: state.heroPill },
-        { path: '/', selector: 'h1.slogan', to: state.heroTitle },
-        { path: '/', selector: '.hero-sub', to: state.heroSub },
-        { path: '/', selector: '#contact-email .v', to: state.contactEmail }
-      ],
-      tools: state.tools,
-      posts: state.posts
-    };
-    out.value = JSON.stringify(payload, null, 2);
+    var out = document.getElementById('adm-json-out');
+    if (out) out.value = JSON.stringify(state, null, 2);
   }
 
-  /* تب ها */
-  var tabs = document.querySelectorAll('.adm-tab');
-  var panels = document.querySelectorAll('.adm-panel');
-  tabs.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var target = btn.getAttribute('data-panel');
-      tabs.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-      panels.forEach(function (p) { p.hidden = p.id !== target; });
-    });
-  });
-
-  /* اتصال فیلدهای متنی */
-  var fieldBind = [
-    ['f-site', 'site'],
-    ['f-hero-pill', 'heroPill'],
-    ['f-hero-title', 'heroTitle'],
-    ['f-hero-sub', 'heroSub'],
-    ['f-phone', 'contactPhone'],
-    ['f-email', 'contactEmail'],
-    ['f-address', 'contactAddress']
-  ];
-  fieldBind.forEach(function (pair) {
-    var el = document.getElementById(pair[0]);
-    if (el) el.addEventListener('input', function () { state[pair[1]] = el.value; });
-  });
-
-  var saveBtn = document.getElementById('adm-save-btn');
-  if (saveBtn) saveBtn.addEventListener('click', saveState);
-
-  var resetBtn = document.getElementById('adm-reset-btn');
-  if (resetBtn) resetBtn.addEventListener('click', function () {
-    state = JSON.parse(JSON.stringify(defaultState));
-    syncInputs();
+  function renderAll() {
+    syncFormInputs();
+    renderFeatures();
+    renderWorkflow();
+    renderFaqs();
     renderTools();
     renderPosts();
-    saveState();
-  });
+    renderLeads();
+    updateStats();
+    syncExport();
+  }
 
-  var addPostBtn = document.getElementById('adm-add-post');
-  if (addPostBtn) addPostBtn.addEventListener('click', function () {
-    var t = document.getElementById('p-title');
-    var s = document.getElementById('p-salon');
-    var sum = document.getElementById('p-summary');
-    if (!t || !t.value.trim()) { toast('عنوان مطلب را وارد کنید .'); return; }
-    state.posts.unshift({
-      title: t.value.trim(),
-      salon: s ? s.value : 'مجله',
-      status: 'پیش نویس',
-      summary: sum ? sum.value.trim() : ''
+  function applyAuthUI(auth) {
+    var gate = document.getElementById('adm-auth-gate');
+    var roleBadge = document.getElementById('adm-role-badge');
+    var siteSelect = document.getElementById('f-site');
+    if (!auth) {
+      if (gate) gate.hidden = false;
+      return;
+    }
+    if (gate) gate.hidden = true;
+    if (roleBadge) roleBadge.textContent = auth.role === 'super' ? 'مدیر کل اکوسیستم' : ('مدیر ' + state.brandFa);
+    if (siteSelect) {
+      siteSelect.value = state.domain;
+      siteSelect.disabled = auth.role !== 'super';
+    }
+  }
+
+  // رویدادهای تب ها و دکمه ها
+  document.querySelectorAll('.adm-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.adm-tab').forEach(function (b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      var target = btn.getAttribute('data-panel');
+      document.querySelectorAll('.adm-panel').forEach(function (p) { p.hidden = p.id !== target; });
     });
-    t.value = '';
-    if (sum) sum.value = '';
-    renderPosts();
-    saveState();
   });
 
-  var copyBtn = document.getElementById('adm-copy-json');
-  if (copyBtn) copyBtn.addEventListener('click', function () {
-    var out = document.getElementById('adm-export-json');
-    if (!out) return;
-    navigator.clipboard.writeText(out.value).then(function () {
-      toast('خروجی JSON کپی شد .');
-    });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.fidx !== undefined) { state.features[Number(t.dataset.fidx)][t.dataset.fkey] = t.value; syncExport(); }
+    if (t.dataset.widx !== undefined) { state.workflow[Number(t.dataset.widx)][t.dataset.wkey] = t.value; syncExport(); }
+    if (t.dataset.qidx !== undefined) { state.faqs[Number(t.dataset.qidx)][t.dataset.qkey] = t.value; syncExport(); }
+    if (t.dataset.tidx !== undefined) { state.tools[Number(t.dataset.tidx)][t.dataset.tkey] = t.value; syncExport(); }
   });
 
-  var dlBtn = document.getElementById('adm-download-json');
-  if (dlBtn) dlBtn.addEventListener('click', function () {
-    var out = document.getElementById('adm-export-json');
-    if (!out) return;
-    var blob = new Blob([out.value], { type: 'application/json;charset=utf-8' });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.dataset.delFeat !== undefined) { state.features.splice(Number(t.dataset.delFeat), 1); renderFeatures(); updateStats(); syncExport(); }
+    if (t.dataset.delStep !== undefined) { state.workflow.splice(Number(t.dataset.delStep), 1); renderWorkflow(); syncExport(); }
+    if (t.dataset.delFaq !== undefined) { state.faqs.splice(Number(t.dataset.delFaq), 1); renderFaqs(); updateStats(); syncExport(); }
+    if (t.dataset.delPost !== undefined) { state.posts.splice(Number(t.dataset.delPost), 1); renderPosts(); updateStats(); syncExport(); }
+    if (t.dataset.togglePost !== undefined) {
+      var p = state.posts[Number(t.dataset.togglePost)];
+      p.status = p.status === 'منتشر شده' ? 'پیش نویس' : 'منتشر شده';
+      renderPosts(); syncExport();
+    }
+    if (t.dataset.leadNext !== undefined) {
+      var leads = loadLeads(currentSiteKey);
+      var ld = leads[Number(t.dataset.leadNext)];
+      var order = ['جدید', 'در حال پیگیری', 'تکمیل شده'];
+      ld.status = order[(order.indexOf(ld.status || 'جدید') + 1) % order.length];
+      saveLeads(currentSiteKey, leads);
+      renderLeads();
+    }
+    if (t.dataset.leadDel !== undefined) {
+      var list = loadLeads(currentSiteKey);
+      list.splice(Number(t.dataset.leadDel), 1);
+      saveLeads(currentSiteKey, list);
+      renderLeads(); updateStats();
+    }
+  });
+
+  var on = function (id, fn) { var el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  on('adm-save-btn', saveState);
+  on('adm-reset-btn', function () {
+    localStorage.removeItem(storageKey(currentSiteKey));
+    state = buildInitialState(baseConfig);
+    renderAll();
+    toast('تنظیمات به حالت پیش فرض این سایت بازگشت .');
+  });
+  on('adm-add-feat', function () {
+    state.features.push({ tag: 'جدید', title: 'خدمت تخصصی تازه', desc: 'توضیح کوتاه درباره این خدمت و خروجی آن .' });
+    renderFeatures(); updateStats(); syncExport();
+  });
+  on('adm-add-step', function () {
+    state.workflow.push({ title: 'مرحله جدید', desc: 'شرح اقدام کلیدی در این مرحله از فرایند .' });
+    renderWorkflow(); syncExport();
+  });
+  on('adm-add-faq', function () {
+    state.faqs.push({ q: 'پرسش متداول جدید؟', a: 'پاسخ روشن و دقیق به پرسش کاربر .' });
+    renderFaqs(); updateStats(); syncExport();
+  });
+  on('adm-add-post', function () {
+    var titleEl = document.getElementById('p-title');
+    var salonEl = document.getElementById('p-salon');
+    var sumEl = document.getElementById('p-summary');
+    if (!titleEl || !titleEl.value.trim()) { toast('عنوان مطلب را وارد کنید .'); return; }
+    state.posts.unshift({ title: titleEl.value.trim(), salon: salonEl.value, status: 'پیش نویس', summary: sumEl.value.trim() || 'چکیده یادداشت تخصصی .' });
+    titleEl.value = ''; sumEl.value = '';
+    renderPosts(); updateStats(); syncExport();
+    toast('مطلب تازه اضافه شد .');
+  });
+  on('adm-add-demo-lead', function () {
+    var leads = loadLeads(currentSiteKey);
+    leads.unshift({ name: 'نمونه کارفرما', phone: '۰۹۱۲۳۴۵۶۷۸۹', org: 'پروژه مسکونی', note: 'درخواست مشاوره اولیه و برآورد', status: 'جدید', date: new Date().toLocaleDateString('fa-IR') });
+    saveLeads(currentSiteKey, leads);
+    renderLeads(); updateStats();
+  });
+  on('adm-export-csv', function () {
+    var leads = loadLeads(currentSiteKey);
+    var csv = '\uFEFFنام,تلفن,سازمان,توضیح,وضعیت,تاریخ\n' + leads.map(function (l) {
+      return [l.name, l.phone, l.org || '', l.note || '', l.status || 'جدید', l.date || ''].map(function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'plusma-edits.json';
+    a.download = 'leads-' + currentSiteKey + '.csv';
     a.click();
-    toast('فایل تنظیمات آماده دانلود شد .');
+  });
+  on('adm-copy-json', function () {
+    var out = document.getElementById('adm-json-out');
+    if (!out) return;
+    navigator.clipboard && navigator.clipboard.writeText(out.value);
+    toast('خروجی JSON در کلیپ بورد کپی شد .');
+  });
+  on('adm-download-json', function () {
+    readFormInputs();
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'site-config-' + currentSiteKey + '.json';
+    a.click();
+  });
+  on('adm-switch-user', function () {
+    sessionStorage.removeItem(AUTH_KEY);
+    applyAuthUI(null);
   });
 
-  var themeBtn = document.querySelector('.theme-toggle');
-  if (themeBtn) themeBtn.addEventListener('click', function () {
-    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', cur);
-    try { localStorage.setItem('theme', cur); } catch (e) {}
-  });
+  var siteSel = document.getElementById('f-site');
+  if (siteSel) {
+    siteSel.addEventListener('change', function () {
+      var dom = siteSel.value;
+      var id = dom.split('.')[0] === 'plusmaco' ? 'root' : dom.split('.')[0];
+      currentSiteKey = id;
+      state = loadSiteState(currentSiteKey, Object.assign({}, fallbackConfig, { id: id, domain: dom, brandFa: siteSel.options[siteSel.selectedIndex].text.split('(')[0].trim() }));
+      renderAll();
+      toast('سایت فعال به ' + dom + ' تغییر کرد .');
+    });
+  }
 
-  syncInputs();
-  renderTools();
-  renderPosts();
-  syncExport();
+  var authForm = document.getElementById('adm-auth-form');
+  if (authForm) {
+    authForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var role = document.getElementById('adm-login-role').value;
+      var name = document.getElementById('adm-login-name').value.trim() || 'مدیر';
+      var auth = { role: role, name: name };
+      sessionStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+      applyAuthUI(auth);
+      toast('خوش آمدید ، ' + name + ' .');
+    });
+  }
+
+  // بارگذاری تنظیمات اختصاصی همین سایت
+  fetch('/admin/site-config.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : fallbackConfig; })
+    .catch(function () { return fallbackConfig; })
+    .then(function (cfg) {
+      baseConfig = cfg || fallbackConfig;
+      currentSiteKey = baseConfig.id || 'root';
+      state = loadSiteState(currentSiteKey, baseConfig);
+      renderAll();
+      var auth = null;
+      try { auth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null'); } catch (e) {}
+      if (!auth) auth = { role: 'site', name: 'مدیر سایت' };
+      applyAuthUI(auth);
+    });
 })();

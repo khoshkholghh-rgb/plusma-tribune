@@ -66,7 +66,9 @@
       <button type="button" class="adm-tab is-active" data-panel="p-overview"><span>داشبورد و وضعیت سایت</span></button>
       <button type="button" class="adm-tab" data-panel="p-hero"><span>هیرو ، رنگ و نمایش بخش ها</span></button>
       <button type="button" class="adm-tab" data-panel="p-content"><span>خدمات ، فرایند و سوالات</span><span class="adm-tab-badge" id="b-feats">۰</span></button>
-      <button type="button" class="adm-tab" data-panel="p-catalog"><span>ابزارها و مطالب تخصصی</span><span class="adm-tab-badge" id="b-posts">۰</span></button>
+      <button type="button" class="adm-tab" data-panel="p-catalog"><span>مقالات چندرسانه ای و ابزارها</span><span class="adm-tab-badge" id="b-posts">۰</span></button>
+      <button type="button" class="adm-tab" data-panel="p-media"><span>کتابخانه رسانه (تصویر ، صوت ، فیلم)</span><span class="adm-tab-badge" id="b-media">۰</span></button>
+      <button type="button" class="adm-tab" data-panel="p-pages"><span>صفحه ساز پویا</span><span class="adm-tab-badge" id="b-pages">۰</span></button>
       <button type="button" class="adm-tab" data-panel="p-leads"><span>صندوق درخواست ها</span><span class="adm-tab-badge" id="b-leads">۰</span></button>
       <button type="button" class="adm-tab" data-panel="p-admins"><span>مدیریت ادمین ها</span><span class="adm-tab-badge" id="b-admins">۱</span></button>
       <button type="button" class="adm-tab" data-panel="p-export"><span>سئو ، تماس و انتشار</span></button>
@@ -215,20 +217,65 @@
       </div>
 
       <div class="adm-card">
-        <div class="adm-card-h"><h2>افزودن یادداشت یا خبر جدید</h2></div>
+        <div class="adm-card-h"><h2>افزودن مقاله چندرسانه ای و نکات کلیدی GEO</h2></div>
         <div class="adm-grid2">
           <div class="adm-field"><label for="p-title">عنوان مطلب</label><input id="p-title" type="text" placeholder="عنوان مقاله ، اطلاعیه یا خبر"></div>
           <div class="adm-field"><label for="p-salon">دسته / سالن</label><select id="p-salon"><option>مجله</option><option>نقشه راه پروژه</option><option>رسانه</option><option>پرسش و پاسخ</option><option>اطلاعیه سایت</option></select></div>
+          <div class="adm-field"><label for="p-cover">نشانی تصویر جلد (URL)</label><input id="p-cover" type="text" dir="ltr" placeholder="https://..."></div>
+          <div class="adm-field"><label for="p-audio">نشانی فایل صوتی / پادکست (اختیاری)</label><input id="p-audio" type="text" dir="ltr" placeholder="https://..."></div>
+          <div class="adm-field full"><label for="p-video">نشانی ویدئو (اختیاری)</label><input id="p-video" type="text" dir="ltr" placeholder="https://..."></div>
           <div class="adm-field full"><label for="p-summary">چکیده مطلب</label><textarea id="p-summary" placeholder="خلاصه یک یا دو خطی برای نمایش در کارت"></textarea></div>
+          <div class="adm-field full"><label for="p-geo">نکات کلیدی GEO و سئو (هر نکته در یک خط)</label><textarea id="p-geo" placeholder="نکته اول برای موتورهای جستجو و هوش مصنوعی..."></textarea></div>
         </div>
         <div class="adm-top-actions">
-          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-post">افزودن مطلب</button>
+          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-post">+ انتشار یا ذخیره پیش نویس</button>
         </div>
       </div>
 
       <div class="adm-card">
         <div class="adm-card-h"><h2>فهرست مطالب ثبت شده</h2></div>
         <div id="adm-posts-list" class="adm-list"></div>
+      </div>
+    </section>
+
+    <section id="p-media" class="adm-panel" hidden>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>بارگذاری و افزودن به کتابخانه رسانه</h2></div>
+        <div class="adm-grid2">
+          <div class="adm-field"><label for="m-file">انتخاب فایل از سیستم (تصویر ، صوت ، ویدئو ، PDF)</label><input id="m-file" type="file" accept="image/*,audio/*,video/*,.pdf"></div>
+          <div class="adm-field"><label for="m-title">عنوان رسانه</label><input id="m-title" type="text" placeholder="نام فایل یا توضیح کوتاه"></div>
+          <div class="adm-field"><label for="m-type">نوع رسانه</label><select id="m-type"><option value="image">تصویر</option><option value="audio">صوت / پادکست</option><option value="video">ویدئو</option><option value="file">سند / PDF</option></select></div>
+          <div class="adm-field"><label for="m-url">یا نشانی مستقیم فایل (URL)</label><input id="m-url" type="text" dir="ltr" placeholder="/img/... یا https://..."></div>
+        </div>
+        <div class="adm-top-actions">
+          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-media">+ افزودن به کتابخانه رسانه</button>
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>فایل های کتابخانه رسانه (کپی نشانی یا کد درج)</h2></div>
+        <div id="adm-media-list" class="adm-list"></div>
+      </div>
+    </section>
+
+    <section id="p-pages" class="adm-panel" hidden>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>صفحه ساز پویا و توسعه بخش های جدید (/p/...)</h2></div>
+        <div class="adm-grid2">
+          <div class="adm-field"><label for="pg-title">عنوان صفحه</label><input id="pg-title" type="text" placeholder="مثلا: کارگاه تخصصی مدیریت پروژه"></div>
+          <div class="adm-field"><label for="pg-slug">نشانی یکتا (Slug)</label><input id="pg-slug" type="text" dir="ltr" placeholder="workshop-pmo"></div>
+          <div class="adm-field"><label for="pg-cta-label">متن دکمه اقدام (CTA)</label><input id="pg-cta-label" type="text" placeholder="ثبت نام یا درخواست مشاوره"></div>
+          <div class="adm-field"><label for="pg-cta-href">نشانی دکمه اقدام</label><input id="pg-cta-href" type="text" dir="ltr" placeholder="#contact"></div>
+          <div class="adm-field full"><label for="pg-body">محتوای صفحه</label><textarea id="pg-body" placeholder="توضیحات کامل ، سرفصل ها و معرفی این صفحه فرود..."></textarea></div>
+        </div>
+        <div class="adm-top-actions">
+          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-page">+ ساخت صفحه جدید</button>
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>صفحات سفارشی ساخته شده (آماده ثبت در نقشه سایت)</h2></div>
+        <div id="adm-pages-list" class="adm-list"></div>
       </div>
     </section>
 
@@ -310,6 +357,6 @@
 </div>
 
 <div id="adm-toast" class="adm-toast" role="status" aria-live="polite" hidden></div>
-<script src="/js/admin.js?v=63fa144710"></script>
+<script src="/js/admin.js?v=e3225da4a0"></script>
 </body>
 </html>

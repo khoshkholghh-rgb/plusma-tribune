@@ -140,6 +140,8 @@
     setText('st-leads', leads.length);
     setText('b-feats', state.features.length);
     setText('b-posts', state.posts.length);
+    setText('b-media', (state.media || []).length);
+    setText('b-pages', (state.customPages || []).length);
     setText('b-leads', leads.length);
     setText('adm-current-site-label', state.brandFa + ' (' + state.domain + ')');
     setText('adm-page-h1', 'مدیریت ' + state.brandFa);
@@ -351,6 +353,52 @@
     });
   }
 
+  function renderMedia() {
+    var wrap = document.getElementById('adm-media-list');
+    var list = state.media || (state.media = []);
+    if (!wrap) return;
+    wrap.textContent = '';
+    if (!list.length) {
+      wrap.innerHTML = '<div class="adm-item-card"><strong>هنوز رسانه ای بارگذاری نشده است</strong><span>تصویر ، صوت ، ویدئو یا فایل PDF را اضافه کنید تا نشانی و کد درج فوری دریافت کنید .</span></div>';
+      return;
+    }
+    list.forEach(function (m, idx) {
+      var row = document.createElement('div');
+      row.className = 'adm-row-item';
+      row.innerHTML =
+        '<div><strong>' + esc(m.title) + ' (' + esc(m.type) + ')</strong><span dir="ltr">' + esc(m.url.slice(0, 72)) + '</span></div>' +
+        '<div class="adm-top-actions">' +
+        '<button type="button" class="adm-btn adm-btn-sm" data-media-copy="' + idx + '">کپی نشانی</button>' +
+        '<button type="button" class="adm-btn adm-btn-sm" data-media-embed="' + idx + '">کپی کد درج</button>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-media-del="' + idx + '">حذف</button>' +
+        '</div>';
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderPages() {
+    var wrap = document.getElementById('adm-pages-list');
+    var list = state.customPages || (state.customPages = []);
+    if (!wrap) return;
+    wrap.textContent = '';
+    if (!list.length) {
+      wrap.innerHTML = '<div class="adm-item-card"><strong>هنوز صفحه سفارشی ساخته نشده است</strong><span>از فرم بالا یک صفحه فرود جدید با نشانی یکتا بسازید .</span></div>';
+      return;
+    }
+    list.forEach(function (pg, idx) {
+      var row = document.createElement('div');
+      row.className = 'adm-row-item';
+      row.innerHTML =
+        '<div><strong>' + esc(pg.title) + ' (/p/' + esc(pg.slug) + ')</strong>' +
+        '<span>' + esc(pg.status || 'فعال') + ' · CTA: ' + esc(pg.ctaLabel || 'ثبت درخواست') + '</span></div>' +
+        '<div class="adm-top-actions">' +
+        '<button type="button" class="adm-btn adm-btn-sm" data-pg-toggle="' + idx + '">' + esc(pg.status || 'فعال') + '</button>' +
+        '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-pg-del="' + idx + '">حذف</button>' +
+        '</div>';
+      wrap.appendChild(row);
+    });
+  }
+
   function syncExport() {
     var out = document.getElementById('adm-json-out');
     if (out) out.value = JSON.stringify(state, null, 2);
@@ -363,6 +411,8 @@
     renderFaqs();
     renderTools();
     renderPosts();
+    renderMedia();
+    renderPages();
     renderLeads();
     renderAdmins();
     updateStats();
@@ -444,6 +494,33 @@
       saveLeads(currentSiteKey, list);
       renderLeads(); updateStats();
     }
+    if (t.dataset.mediaCopy !== undefined) {
+      var m1 = (state.media || [])[Number(t.dataset.mediaCopy)];
+      if (m1 && navigator.clipboard) { navigator.clipboard.writeText(m1.url); toast('نشانی رسانه کپی شد .'); }
+    }
+    if (t.dataset.mediaEmbed !== undefined) {
+      var m2 = (state.media || [])[Number(t.dataset.mediaEmbed)];
+      if (m2 && navigator.clipboard) {
+        var code = m2.type === 'image' ? ('<img src="' + m2.url + '" alt="' + m2.title + '">') :
+          (m2.type === 'audio' ? ('<audio controls src="' + m2.url + '"></audio>') :
+          (m2.type === 'video' ? ('<video controls src="' + m2.url + '"></video>') : ('<a href="' + m2.url + '">' + m2.title + '</a>')));
+        navigator.clipboard.writeText(code);
+        toast('کد درج HTML کپی شد .');
+      }
+    }
+    if (t.dataset.mediaDel !== undefined) {
+      state.media.splice(Number(t.dataset.mediaDel), 1);
+      renderMedia(); updateStats(); syncExport();
+    }
+    if (t.dataset.pgToggle !== undefined) {
+      var pg = state.customPages[Number(t.dataset.pgToggle)];
+      pg.status = pg.status === 'فعال' ? 'پیش نویس' : 'فعال';
+      renderPages(); syncExport();
+    }
+    if (t.dataset.pgDel !== undefined) {
+      state.customPages.splice(Number(t.dataset.pgDel), 1);
+      renderPages(); updateStats(); syncExport();
+    }
     if (t.dataset.admToggle !== undefined) {
       var adms = loadAdmins(currentSiteKey);
       var i = Number(t.dataset.admToggle);
@@ -492,11 +569,73 @@
     var titleEl = document.getElementById('p-title');
     var salonEl = document.getElementById('p-salon');
     var sumEl = document.getElementById('p-summary');
+    var covEl = document.getElementById('p-cover');
+    var audEl = document.getElementById('p-audio');
+    var vidEl = document.getElementById('p-video');
+    var geoEl = document.getElementById('p-geo');
     if (!titleEl || !titleEl.value.trim()) { toast('عنوان مطلب را وارد کنید .'); return; }
-    state.posts.unshift({ title: titleEl.value.trim(), salon: salonEl.value, status: 'پیش نویس', summary: sumEl.value.trim() || 'چکیده یادداشت تخصصی .' });
-    titleEl.value = ''; sumEl.value = '';
+    state.posts.unshift({
+      title: titleEl.value.trim(),
+      salon: salonEl.value,
+      status: 'پیش نویس',
+      summary: (sumEl && sumEl.value.trim()) || 'چکیده یادداشت تخصصی .',
+      cover: covEl ? covEl.value.trim() : '',
+      audio: audEl ? audEl.value.trim() : '',
+      video: vidEl ? vidEl.value.trim() : '',
+      geoPoints: geoEl ? geoEl.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean) : []
+    });
+    titleEl.value = ''; if (sumEl) sumEl.value = ''; if (covEl) covEl.value = ''; if (audEl) audEl.value = ''; if (vidEl) vidEl.value = ''; if (geoEl) geoEl.value = '';
     renderPosts(); updateStats(); syncExport();
-    toast('مطلب تازه اضافه شد .');
+    toast('مطلب چندرسانه ای اضافه شد .');
+  });
+
+  on('adm-add-media', function () {
+    var fileEl = document.getElementById('m-file');
+    var titleEl = document.getElementById('m-title');
+    var typeEl = document.getElementById('m-type');
+    var urlEl = document.getElementById('m-url');
+    if (!state.media) state.media = [];
+    var finishAdd = function (url, name) {
+      state.media.unshift({ title: (titleEl && titleEl.value.trim()) || name || 'رسانه جدید', type: (typeEl && typeEl.value) || 'image', url: url });
+      if (titleEl) titleEl.value = ''; if (urlEl) urlEl.value = ''; if (fileEl) fileEl.value = '';
+      renderMedia(); updateStats(); syncExport();
+      toast('فایل به کتابخانه رسانه اضافه شد .');
+    };
+    if (fileEl && fileEl.files && fileEl.files[0]) {
+      var f = fileEl.files[0];
+      var reader = new FileReader();
+      reader.onload = function () { finishAdd(String(reader.result || ''), f.name); };
+      reader.readAsDataURL(f);
+      return;
+    }
+    if (urlEl && urlEl.value.trim()) {
+      finishAdd(urlEl.value.trim(), 'فایل پیوندی');
+      return;
+    }
+    toast('لطفا یک فایل انتخاب کنید یا نشانی مستقیم وارد نمایید .');
+  });
+
+  on('adm-add-page', function () {
+    var tEl = document.getElementById('pg-title');
+    var sEl = document.getElementById('pg-slug');
+    var clEl = document.getElementById('pg-cta-label');
+    var chEl = document.getElementById('pg-cta-href');
+    var bEl = document.getElementById('pg-body');
+    var title = (tEl && tEl.value || '').trim();
+    var slug = (sEl && sEl.value || '').trim().replace(/[^a-zA-Z0-9-_]/g, '-');
+    if (!title || !slug) { toast('عنوان و نشانی یکتا (Slug) را وارد کنید .'); return; }
+    if (!state.customPages) state.customPages = [];
+    state.customPages.unshift({
+      title: title,
+      slug: slug,
+      ctaLabel: (clEl && clEl.value.trim()) || 'ثبت درخواست',
+      ctaHref: (chEl && chEl.value.trim()) || '#contact',
+      body: (bEl && bEl.value.trim()) || '',
+      status: 'فعال'
+    });
+    tEl.value = ''; sEl.value = ''; if (clEl) clEl.value = ''; if (chEl) chEl.value = ''; if (bEl) bEl.value = '';
+    renderPages(); updateStats(); syncExport();
+    toast('صفحه جدید ساخته شد .');
   });
   on('adm-add-demo-lead', function () {
     var leads = loadLeads(currentSiteKey);

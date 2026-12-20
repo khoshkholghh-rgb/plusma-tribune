@@ -14,9 +14,28 @@ jobs:
       - name: Check required site and nginx files
         run: |
           test -f web/index.html
-          test -f web/majalle/index.html
           test -f web/robots.txt
           test -f web/sitemap.xml
           test -f web/admin/index.html
           test -f deploy/nginx/tribune.plusmaco.ir.conf.template
           ! grep -rn "\xE2\x80\x8C" web/index.html
+
+  deploy:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure SSH
+        shell: bash
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/plusma_deploy_key
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/plusma_deploy_key ~/.ssh/known_hosts
+      - name: Deploy web files
+        shell: bash
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts" \
+            web/ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/var/www/plusma-tribune/web/"

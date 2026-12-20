@@ -120,10 +120,20 @@
     try { localStorage.setItem(leadsKey(siteKey), JSON.stringify(list)); } catch (e) {}
   }
 
+  function addHistory(actionText) {
+    if (!state.history) state.history = [];
+    var auth = getStoredAuth();
+    var who = (auth && auth.name) || 'مدیر';
+    state.history.unshift({ who: who, action: actionText, time: new Date().toLocaleString('fa-IR') });
+    if (state.history.length > 50) state.history.length = 50;
+  }
+
   function saveState() {
     readFormInputs();
+    addHistory('ذخیره و اعمال تغییرات سایت');
     try {
       localStorage.setItem(storageKey(currentSiteKey), JSON.stringify(state));
+      renderQueueAndHistory();
       updateStats();
       syncExport();
       toast('تغییرات با موفقیت ذخیره شد و روی پیش نمایش سایت فعال گردید .');
@@ -135,6 +145,8 @@
   function updateStats() {
     var setText = function (id, val) { var el = document.getElementById(id); if (el) el.textContent = String(val); };
     var leads = loadLeads(currentSiteKey);
+    var pendingCount = (state.posts || []).filter(function (p) { return p.status !== 'منتشر شده'; }).length +
+      (state.customPages || []).filter(function (pg) { return pg.status !== 'فعال'; }).length;
     setText('st-feats', state.features.length);
     setText('st-faqs', state.faqs.length);
     setText('st-leads', leads.length);
@@ -142,6 +154,7 @@
     setText('b-posts', state.posts.length);
     setText('b-media', (state.media || []).length);
     setText('b-pages', (state.customPages || []).length);
+    setText('b-queue', pendingCount);
     setText('b-leads', leads.length);
     setText('adm-current-site-label', state.brandFa + ' (' + state.domain + ')');
     setText('adm-page-h1', 'مدیریت ' + state.brandFa);
@@ -399,6 +412,47 @@
     });
   }
 
+  function renderQueueAndHistory() {
+    var qWrap = document.getElementById('adm-queue-list');
+    var hWrap = document.getElementById('adm-history-list');
+    if (qWrap) {
+      qWrap.textContent = '';
+      var items = [];
+      (state.posts || []).forEach(function (p, idx) {
+        if (p.status !== 'منتشر شده') items.push({ kind: 'post', idx: idx, title: p.title, sub: 'مطلب: ' + p.salon });
+      });
+      (state.customPages || []).forEach(function (pg, idx) {
+        if (pg.status !== 'فعال') items.push({ kind: 'page', idx: idx, title: pg.title, sub: 'صفحه سفارشی: /p/' + pg.slug });
+      });
+      if (!items.length) {
+        qWrap.innerHTML = '<div class="adm-item-card"><strong>همه موارد منتشر شده اند</strong><span>هیچ پیش نویس یا تغییری در انتظار تایید نیست .</span></div>';
+      } else {
+        items.forEach(function (it) {
+          var row = document.createElement('div');
+          row.className = 'adm-row-item';
+          row.innerHTML =
+            '<div><strong>' + esc(it.title) + '</strong><span>' + esc(it.sub) + '</span></div>' +
+            '<div class="adm-top-actions"><button type="button" class="adm-btn adm-btn-primary adm-btn-sm" data-approve-kind="' + it.kind + '" data-approve-idx="' + it.idx + '">تایید و انتشار</button></div>';
+          qWrap.appendChild(row);
+        });
+      }
+    }
+    if (hWrap) {
+      var hist = state.history || [];
+      hWrap.textContent = '';
+      if (!hist.length) {
+        hWrap.innerHTML = '<div class="adm-item-card"><strong>هنوز تغییری ثبت نشده است</strong><span>با ذخیره هر تغییر در پنل ، تاریخچه آن همراه با نام مدیر و زمان ثبت می شود .</span></div>';
+      } else {
+        hist.forEach(function (h) {
+          var row = document.createElement('div');
+          row.className = 'adm-row-item';
+          row.innerHTML = '<div><strong>' + esc(h.action) + '</strong><span>توسط: ' + esc(h.who) + ' · ' + esc(h.time) + '</span></div>';
+          hWrap.appendChild(row);
+        });
+      }
+    }
+  }
+
   function syncExport() {
     var out = document.getElementById('adm-json-out');
     if (out) out.value = JSON.stringify(state, null, 2);
@@ -413,6 +467,7 @@
     renderPosts();
     renderMedia();
     renderPages();
+    renderQueueAndHistory();
     renderLeads();
     renderAdmins();
     updateStats();
@@ -520,6 +575,18 @@
     if (t.dataset.pgDel !== undefined) {
       state.customPages.splice(Number(t.dataset.pgDel), 1);
       renderPages(); updateStats(); syncExport();
+    }
+    if (t.dataset.approveKind !== undefined) {
+      var k = t.dataset.approveKind;
+      var i3 = Number(t.dataset.approveIdx);
+      if (k === 'post') { state.posts[i3].status = 'منتشر شده'; addHistory('انتشار مطلب: ' + state.posts[i3].title); renderPosts(); }
+      if (k === 'page') { state.customPages[i3].status = 'فعال'; addHistory('انتشار صفحه: ' + state.customPages[i3].title); renderPages(); }
+      renderQueueAndHistory(); updateStats(); syncExport();
+      toast('تایید و منتشر شد .');
+    }
+    if (t.dataset.jumpPanel !== undefined) {
+      var targetTab = document.querySelector('.adm-tab[data-panel="' + t.dataset.jumpPanel + '"]');
+      if (targetTab) targetTab.click();
     }
     if (t.dataset.admToggle !== undefined) {
       var adms = loadAdmins(currentSiteKey);
@@ -766,4 +833,40 @@
       renderAll();
       applyAuthUI(getStoredAuth());
     });
+  var globalSearchEl = document.getElementById('adm-global-search');
+  if (globalSearchEl) {
+    globalSearchEl.addEventListener('input', function () {
+      var q = globalSearchEl.value.trim().toLowerCase();
+      var resEl = document.getElementById('adm-search-results');
+      if (!resEl) return;
+      resEl.textContent = '';
+      if (!q) return;
+      var hits = [];
+      if ((state.h1 + ' ' + state.lead + ' ' + state.kicker).toLowerCase().indexOf(q) !== -1) {
+        hits.push({ title: 'بخش اول (Hero): ' + state.h1, panel: 'p-hero' });
+      }
+      (state.features || []).forEach(function (f) {
+        if ((f.title + ' ' + f.desc).toLowerCase().indexOf(q) !== -1) hits.push({ title: 'خدمت: ' + f.title, panel: 'p-content' });
+      });
+      (state.faqs || []).forEach(function (f) {
+        if ((f.q + ' ' + f.a).toLowerCase().indexOf(q) !== -1) hits.push({ title: 'پرسش: ' + f.q, panel: 'p-content' });
+      });
+      (state.posts || []).forEach(function (p) {
+        if ((p.title + ' ' + p.summary).toLowerCase().indexOf(q) !== -1) hits.push({ title: 'مطلب: ' + p.title, panel: 'p-catalog' });
+      });
+      (state.customPages || []).forEach(function (pg) {
+        if ((pg.title + ' ' + pg.body).toLowerCase().indexOf(q) !== -1) hits.push({ title: 'صفحه: ' + pg.title, panel: 'p-pages' });
+      });
+      if (!hits.length) {
+        resEl.innerHTML = '<div class="adm-item-card"><strong>موردی یافت نشد</strong><span>عبارت دیگری را جستجو کنید .</span></div>';
+        return;
+      }
+      hits.slice(0, 20).forEach(function (h) {
+        var row = document.createElement('div');
+        row.className = 'adm-row-item';
+        row.innerHTML = '<div><strong>' + esc(h.title) + '</strong></div><button type="button" class="adm-btn adm-btn-sm" data-jump-panel="' + h.panel + '">ویرایش ←</button>';
+        resEl.appendChild(row);
+      });
+    });
+  }
 })();

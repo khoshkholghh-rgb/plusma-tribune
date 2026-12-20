@@ -69,6 +69,8 @@
       <button type="button" class="adm-tab" data-panel="p-catalog"><span>مقالات چندرسانه ای و ابزارها</span><span class="adm-tab-badge" id="b-posts">۰</span></button>
       <button type="button" class="adm-tab" data-panel="p-media"><span>کتابخانه رسانه (تصویر ، صوت ، فیلم)</span><span class="adm-tab-badge" id="b-media">۰</span></button>
       <button type="button" class="adm-tab" data-panel="p-pages"><span>صفحه ساز پویا</span><span class="adm-tab-badge" id="b-pages">۰</span></button>
+      <button type="button" class="adm-tab" data-panel="p-search"><span>جستجو و دسته بندی صفحه ها</span></button>
+      <button type="button" class="adm-tab" data-panel="p-queue"><span>در انتظار انتشار و تاریخچه</span><span class="adm-tab-badge" id="b-queue">۰</span></button>
       <button type="button" class="adm-tab" data-panel="p-leads"><span>صندوق درخواست ها</span><span class="adm-tab-badge" id="b-leads">۰</span></button>
       <button type="button" class="adm-tab" data-panel="p-admins"><span>مدیریت ادمین ها</span><span class="adm-tab-badge" id="b-admins">۱</span></button>
       <button type="button" class="adm-tab" data-panel="p-export"><span>سئو ، تماس و انتشار</span></button>
@@ -279,6 +281,37 @@
       </div>
     </section>
 
+    <section id="p-search" class="adm-panel" hidden>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>دسته بندی صفحه ها و جستجو در کل متون سایت</h2></div>
+        <div class="adm-field">
+          <label for="adm-global-search">جستجو در همه صفحه ها ، تیترها ، خدمات و سوالات</label>
+          <input id="adm-global-search" type="search" placeholder="واژه یا عبارت مورد نظر را بنویسید...">
+        </div>
+        <div id="adm-search-results" class="adm-list"></div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>دسته های ویرایش سریع</h2></div>
+        <div class="adm-grid2">
+          <div class="adm-item-card"><strong>سربرگ ، فهرست و پانویس</strong><span>اطلاعات تماس ، نشانی و لینک های سراسری در تب «سئو ، تماس و انتشار»</span><button type="button" class="adm-btn adm-btn-sm" data-jump-panel="p-export">باز کردن ←</button></div>
+          <div class="adm-item-card"><strong>صفحه اصلی و بخش اول (Hero)</strong><span>تیتر اصلی ، شعار ، دکمه ها و رنگ برند در تب «هیرو ، رنگ و نمایش بخش ها»</span><button type="button" class="adm-btn adm-btn-sm" data-jump-panel="p-hero">باز کردن ←</button></div>
+          <div class="adm-item-card"><strong>خدمات ، فرایند و سوالات متداول</strong><span>ویرایش کارت های خدمات ، مراحل اجرا و FAQ در تب «خدمات ، فرایند و سوالات»</span><button type="button" class="adm-btn adm-btn-sm" data-jump-panel="p-content">باز کردن ←</button></div>
+          <div class="adm-item-card"><strong>مقالات ، رسانه و صفحات فرود</strong><span>محتوای چندرسانه ای و صفحه ساز پویا در تب های رسانه و صفحه ساز</span><button type="button" class="adm-btn adm-btn-sm" data-jump-panel="p-catalog">باز کردن ←</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="p-queue" class="adm-panel" hidden>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>در انتظار انتشار و تایید</h2></div>
+        <div id="adm-queue-list" class="adm-list"></div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>تاریخچه تغییرات و انتشارها</h2></div>
+        <div id="adm-history-list" class="adm-list"></div>
+      </div>
+    </section>
+
     <section id="p-leads" class="adm-panel" hidden>
       <div class="adm-card">
         <div class="adm-card-h">
@@ -357,6 +390,6 @@
 </div>
 
 <div id="adm-toast" class="adm-toast" role="status" aria-live="polite" hidden></div>
-<script src="/js/admin.js?v=e3225da4a0"></script>
+<script src="/js/admin.js?v=0ec8993560"></script>
 </body>
 </html>

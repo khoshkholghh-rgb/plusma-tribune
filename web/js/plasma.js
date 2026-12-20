@@ -233,6 +233,8 @@
       var paused = false;
       var delay = parseInt(card.getAttribute('data-rotate') || '4500', 10);
 
+      var cardLink = card.querySelector('.bento-card-link');
+      var cardTag = card.querySelector('.bento-tag');
       function showSlide(n) {
         if (!slides.length) return;
         idx = (n + slides.length) % slides.length;
@@ -241,6 +243,13 @@
           d.classList.toggle('is-active', i === idx);
           d.setAttribute('aria-selected', i === idx ? 'true' : 'false');
         });
+        var cur = slides[idx];
+        var nextHref = cur.getAttribute('data-href');
+        var nextTag = cur.getAttribute('data-tag');
+        var nextColor = cur.getAttribute('data-color');
+        if (cardLink && nextHref) cardLink.setAttribute('href', nextHref);
+        if (cardTag && nextTag) cardTag.textContent = nextTag;
+        if (nextColor) card.style.setProperty('--card-accent', nextColor);
       }
 
       dots.forEach(function (dot, i) {

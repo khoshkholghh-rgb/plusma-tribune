@@ -1315,13 +1315,29 @@ a.eco-go:focus-visible > div { outline: 3px solid var(--c, #0B388C); outline-off
 .bento-cycle { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
 .bento-cycle span { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--bento-sub-bg); color: var(--bento-muted); }
 
+.bento-rotator-rich { min-height: 146px; }
+.bento-id { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.b-mono {
+  width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  font-size: 12px; font-weight: 900; color: var(--c, #1C75BC);
+  background: color-mix(in srgb, var(--c, #1C75BC) 14%, var(--bento-card));
+  border: 1px solid color-mix(in srgb, var(--c, #1C75BC) 42%, transparent);
+}
+.b-tool-img { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; flex: none; box-shadow: 0 6px 14px -6px rgba(11, 44, 69, .35); }
+.b-bar { fill: var(--hero-blue); opacity: .82; }
+.b-bar-gold { fill: var(--hero-gold); opacity: .9; }
+.bento-card::after {
+  content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 3px; border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent, var(--card-accent, var(--hero-blue)), transparent);
+  opacity: .75; pointer-events: none; z-index: 2;
+}
 .bento-rotator { position: relative; z-index: 2; min-height: 58px; pointer-events: none; }
 .bento-slide {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

@@ -369,19 +369,35 @@
     syncExport();
   }
 
+  function getStoredAuth() {
+    try {
+      var raw = sessionStorage.getItem(AUTH_KEY) || localStorage.getItem(AUTH_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
   function applyAuthUI(auth) {
     var gate = document.getElementById('adm-auth-gate');
     var roleBadge = document.getElementById('adm-role-badge');
     var siteSelect = document.getElementById('f-site');
+    var ecoMap = document.getElementById('adm-eco-map-card');
+    var newRole = document.getElementById('new-adm-role');
     if (!auth) {
       if (gate) gate.hidden = false;
       return;
     }
+    var isSuper = auth.role === 'super';
     if (gate) gate.hidden = true;
-    if (roleBadge) roleBadge.textContent = auth.role === 'super' ? (auth.name + ' · مدیر کل') : (auth.name + ' · مدیر سایت');
+    if (roleBadge) roleBadge.textContent = isSuper ? (auth.name + ' · مدیر کل') : (auth.name + ' · مدیر سایت');
     if (siteSelect) {
       siteSelect.value = state.domain;
-      siteSelect.disabled = auth.role !== 'super';
+      siteSelect.disabled = !isSuper;
+      siteSelect.hidden = !isSuper;
+    }
+    if (ecoMap) ecoMap.hidden = !isSuper;
+    if (newRole) {
+      if (!isSuper) newRole.value = 'site';
+      newRole.disabled = !isSuper;
     }
   }
 
@@ -541,8 +557,7 @@
     var newEl = document.getElementById('chg-new-pass');
     var oldP = (oldEl && oldEl.value) || '';
     var newP = (newEl && newEl.value) || '';
-    var auth = null;
-    try { auth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null'); } catch (e) {}
+    var auth = getStoredAuth();
     if (!auth) return;
     if (newP.length < 6) { toast('رمز عبور جدید باید حداقل ۶ نویسه باشد .'); return; }
     var list = loadAdmins(currentSiteKey);
@@ -556,12 +571,15 @@
 
   on('adm-logout-btn', function () {
     sessionStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem(AUTH_KEY);
     applyAuthUI(null);
   });
 
   var siteSel = document.getElementById('f-site');
   if (siteSel) {
     siteSel.addEventListener('change', function () {
+      var auth = getStoredAuth();
+      if (!auth || auth.role !== 'super') return;
       var dom = siteSel.value;
       var id = dom.split('.')[0] === 'plusmaco' ? 'root' : dom.split('.')[0];
       currentSiteKey = id;
@@ -577,6 +595,7 @@
       e.preventDefault();
       var u = (document.getElementById('adm-login-user').value || '').trim();
       var p = document.getElementById('adm-login-pass').value || '';
+      var rem = !!(document.getElementById('adm-remember') && document.getElementById('adm-remember').checked);
       var errEl = document.getElementById('adm-auth-err');
       var list = loadAdmins(currentSiteKey);
       var found = list.find(function (a) {
@@ -589,6 +608,8 @@
       if (errEl) errEl.hidden = true;
       var auth = { username: found.username, role: found.role, name: found.name };
       sessionStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+      if (rem) localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+      else localStorage.removeItem(AUTH_KEY);
       applyAuthUI(auth);
       toast('خوش آمدید ، ' + found.name + ' .');
     });
@@ -604,8 +625,6 @@
       loadAdmins(currentSiteKey);
       state = loadSiteState(currentSiteKey, baseConfig);
       renderAll();
-      var auth = null;
-      try { auth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null'); } catch (e) {}
-      applyAuthUI(auth);
+      applyAuthUI(getStoredAuth());
     });
 })();

@@ -19,17 +19,18 @@
 <body class="adm-body">
 
 <div id="adm-auth-gate" class="adm-auth-gate">
-  <form id="adm-auth-form" class="adm-auth-card" autocomplete="off">
+  <form id="adm-auth-form" class="adm-auth-card" method="post" action="/admin/">
     <h2 id="adm-auth-title">ورود به پنل مدیریت</h2>
     <p id="adm-auth-desc">برای دسترسی به تنظیمات و مدیریت این سایت ، نام کاربری و رمز عبور خود را وارد کنید .</p>
     <div class="adm-field">
       <label for="adm-login-user">نام کاربری</label>
-      <input id="adm-login-user" type="text" dir="ltr" placeholder="Amir" required>
+      <input id="adm-login-user" name="username" type="text" dir="ltr" autocomplete="username" required>
     </div>
     <div class="adm-field">
       <label for="adm-login-pass">رمز عبور</label>
-      <input id="adm-login-pass" type="password" dir="ltr" required>
+      <input id="adm-login-pass" name="password" type="password" dir="ltr" autocomplete="current-password" required>
     </div>
+    <label class="adm-toggle"><span>ذخیره ورود در این مرورگر (مرا به خاطر بسپار)</span><input type="checkbox" id="adm-remember" checked></label>
     <div id="adm-auth-err" class="adm-auth-err" role="alert" hidden></div>
     <button type="submit" class="adm-btn adm-btn-primary">ورود به پنل مدیریت</button>
   </form>
@@ -119,8 +120,8 @@
         </div>
       </div>
 
-      <div class="adm-card">
-        <div class="adm-card-h"><h2>نقشه دسترسی سایت های تخصصی اکوسیستم</h2></div>
+      <div class="adm-card" id="adm-eco-map-card" hidden>
+        <div class="adm-card-h"><h2>نقشه دسترسی مدیر کل به سایت های تخصصی اکوسیستم</h2></div>
         <div class="adm-list">
           <div class="adm-row-item"><div><strong>پلاسما آکادمی (academy.plusmaco.ir)</strong><span>پنل اختصاصی مدیریت دوره ها ، پکیج ها ، مدرسان و تسویه حساب در مسیر /admin</span></div><a class="adm-btn adm-btn-sm" href="https://academy.plusmaco.ir/admin" target="_blank" rel="noopener">ورود ↗</a></div>
           <div class="adm-row-item"><div><strong>پلاسما کلینیک (clinic.plusmaco.ir)</strong><span>استودیو مدیریت محتوای کلینیک ، آزمون ها و پرونده ها در مسیر /siteadmin</span></div><a class="adm-btn adm-btn-sm" href="https://clinic.plusmaco.ir/siteadmin" target="_blank" rel="noopener">ورود ↗</a></div>
@@ -309,6 +310,6 @@
 </div>
 
 <div id="adm-toast" class="adm-toast" role="status" aria-live="polite" hidden></div>
-<script src="/js/admin.js?v=c42fc5a43f"></script>
+<script src="/js/admin.js?v=63fa144710"></script>
 </body>
 </html>

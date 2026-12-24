@@ -894,8 +894,8 @@
 .tj-map-dash { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 10 10; opacity: .7; }
 :root[data-theme="dark"] .tj-map-dash { stroke: #0B1E3F; }
 .tj-map-st circle { fill: var(--card); stroke: var(--tj-hi); stroke-width: 3; transition: r .2s, fill .2s; }
-.tj-map-st text { font: 800 13px Vazirmatn, sans-serif; fill: var(--tj); }
-.tj-map-st .tj-map-l { font: 700 12px Vazirmatn, sans-serif; fill: var(--text); }
+.tj-map-st text { font: 800 13px Estedad, Tahoma, sans-serif; fill: var(--tj); }
+.tj-map-st .tj-map-l { font: 700 12px Estedad, Tahoma, sans-serif; fill: var(--text); }
 .tj-map-st:hover circle, .tj-map-st:focus circle, .tj-map-st.is-here circle { fill: var(--tj-hi); }
 .tj-map-st:hover text:not(.tj-map-l), .tj-map-st.is-here text:not(.tj-map-l) { fill: #fff; }
 .tj-map-st.is-mine circle { fill: var(--tj-hi); } .tj-map-st.is-mine text:not(.tj-map-l) { fill: #fff; }
@@ -1346,8 +1346,8 @@
   --rose: #E5306F;     /* صورتی تریبون */
   --gold: #F2A93B;     /* نور طلایی غروب */
   --line: rgba(238, 242, 248, .12);
-  --f-display: "Vazirmatn", "Tahoma", sans-serif;
-  --f-body: "Vazirmatn", "Tahoma", sans-serif;
+  --f-display: var(--pm-font-sans);
+  --f-body: var(--pm-font-sans);
   color-scheme: dark;
 }
 .tcv2 * { box-sizing: border-box; }

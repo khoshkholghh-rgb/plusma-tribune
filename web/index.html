@@ -30,6 +30,7 @@
 <script src="/js/plasma.js?v=289be003f3" defer></script>
 <script src="/js/pages.js?v=cf5b0c8a7c" defer></script>
 <script src="/js/tribune-passport.js?v=95ee461581" defer></script>
+<script src="/js/tribune.js?v=1" defer></script>
 <script src="/js/vendor/gsap.min.js?v=28033e449a" defer></script>
 <script src="/js/vendor/ScrollTrigger.min.js?v=ad33c2df9a" defer></script>
 <script src="/js/vendor/three.min.js?v=9274bbcec8" defer></script>
@@ -137,19 +138,42 @@
 <div class="j-veil" aria-hidden="true"></div>
 <canvas id="mark3d" aria-hidden="true"></canvas>
 <svg class="mark2d" viewBox="-8 -8 191 251" aria-hidden="true" hidden><defs><linearGradient id="m2g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F1DCE6"/><stop offset=".75" stop-color="#C9D2E3"/><stop offset="1" stop-color="#9FB0CF"/></linearGradient><linearGradient id="m2e" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E5306F" stop-opacity=".0"/><stop offset=".5" stop-color="#E5306F" stop-opacity=".35"/><stop offset="1" stop-color="#F2A93B" stop-opacity=".0"/></linearGradient></defs><g class="body"><path fill="url(#m2g)" d="M0 0 H98 A77 77 0 0 1 98 154 H40 Q32 154 32 162 V178 H0 V154 A32 32 0 0 1 32 122 H98 A45 45 0 0 0 98 32 H32 V104 A8 8 0 0 1 24 112 H0 Z"/><path class="shine" fill="url(#m2e)" d="M0 0 H98 A77 77 0 0 1 98 154 H40 Q32 154 32 162 V178 H0 V154 A32 32 0 0 1 32 122 H98 A45 45 0 0 0 98 32 H32 V104 A8 8 0 0 1 24 112 H0 Z"/></g><g fill="url(#m2g)"><rect class="px" x="0.4" y="178.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="22.4" y="178.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="0.4" y="189.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="11.4" y="189.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="0.4" y="200.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="22.4" y="200.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="11.4" y="211.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="0.4" y="222.4" width="10.2" height="10.2" rx="1.2"/><rect class="px" x="22.4" y="222.4" width="10.2" height="10.2" rx="1.2"/></g></svg>
-<div class="beat b1"><p class="k">پلاسما تریبون</p><h2>پشت هر نما ، <em>هزار تصمیم</em> پنهان است</h2></div>
-<div class="beat b2"><h2>از قیمت زمین تا آخرین کاشی ؛ <em>هر تصمیم ، یک ریسک</em></h2></div>
-<div class="beat b3"><h2>و پشت هر تصمیم ، <em>کسانی که شهر را می سازند</em></h2></div>
-<div class="j-final"><h1 id="h1" class="word" aria-label="پلاسما تریبون"><span>تریبون</span></h1><p class="j-sub">جایی که سازندگان شهر <em>صدای هم را می شنوند</em></p></div>
-<div class="j-meter" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
-<div class="scroll-hint" aria-hidden="true">آرام پایین بروید<i></i></div>
+<div class="tcv2-hud">
+  <p class="k">پلاسما تریبون · رسانه تخصصی صنعت ساختمان</p>
+  <h1 id="h1" class="tcv2-h1">پشت هر نما ، <em>هزار تصمیم</em> پنهان است</h1>
+  <p class="tcv2-mission">مرجع تحلیلی و دانش کارگاهی ساخت و ساز؛ برای مالک، سازنده، پیمانکار، مهندس و سرمایه گذار.</p>
+  <div class="tcv2-search-wrap">
+    <form class="tcv2-search" role="search" data-tcv-search="tcv2-search-res">
+      <label class="sr-only" for="tcv2-q">جستجو در پلاسما تریبون</label>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="tcv2-q" type="search" placeholder="جستجو در ۴۶+ راهنما، پرونده و واژه نامه (مثلاً: مشارکت، تعدیل، NCR)" autocomplete="off">
+      <button type="submit">جستجو</button>
+    </form>
+    <div class="tcv2-sres" id="tcv2-search-res" hidden>
+      <p class="tcv-shead" aria-live="polite"></p>
+      <ul></ul>
+    </div>
+  </div>
+  <div class="tcv2-quick" aria-label="مسیرهای سریع">
+    <a href="/contracts-law/rahnamaye-gharardad-mosharekat-dar-sakht/">مشارکت در ساخت</a>
+    <a href="/cost-investment/rahnamaye-baravord-hazine-sakht/">برآورد هزینه</a>
+    <a href="/contracting-management/soorat-vaziat-peymankar/">صورت وضعیت</a>
+    <a href="/quality-engineering/itp-check-list-bazresi/">کنترل کیفیت</a>
+    <a class="is-salons" href="#salons">مشاهده ۶ سالن ↓</a>
+  </div>
+</div>
+<div class="beat b2"><h2>از قیمت زمین تا آخرین کاشی ؛ <em>هر تصمیم ، یک ریسک</em></h2></div>
+<div class="beat b3"><h2>و پشت هر تصمیم ، <em>کسانی که شهر را می سازند</em></h2></div>
+<div class="j-final"><p class="word" aria-hidden="true"><span>تریبون</span></p><p class="j-sub">جایی که سازندگان شهر <em>صدای هم را می شنوند</em></p></div>
+<div class="j-meter" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+<div class="scroll-hint" aria-hidden="true">پیمایش صحنه ها<i></i></div>
 </div>
 </section>
 
-<div class="dawn" aria-hidden="true"><img src="/img/tribune/dawn-wide.webp?v=9acd4218c1" alt="" width="1916" height="821" loading="lazy" decoding="async"><p>صبح شد ؛ وقت ساختن است</p></div>
+<div class="dawn" aria-hidden="true"><img src="/img/tribune/dawn-wide.webp?v=9acd4218c1" alt="" width="1916" height="821" decoding="async"><p>صبح شد ؛ وقت ساختن است</p></div>
 <div class="day">
 <section class="manifesto wrap" aria-label="بیانیه تریبون">
-<p data-split>مالک از سود می پرسد ، پیمانکار از پول ، مهندس از قانون ، خریدار از کیفیت. همه از یک ساختمان حرف می زنند ؛ تریبون جایی است که این صداها به هم می رسند.</p>
+<p data-split>مالک از سود می پرسد ، پیمانکار از پول ، مهندس از قانون ، خریدار از کیفیت. همه از یک ساختمان حرف می زنند ؛ تریبون جایی است که این صداها به هم می رسند.</p>
 <small>دانش مستند ، تجربه کارگاه و صدای همه طرف های یک پروژه ؛ در یک جا ، به زبانی روشن و بی تعارف.</small>
 </section>
 
@@ -158,23 +182,107 @@
 <div class="mq-row" data-dir="-1"><span>NCR<i>◆</i></span><span>صورت وضعیت<i>◆</i></span><span>BIM<i>◆</i></span><span>پیش فروش<i>◆</i></span><span>مبحث نوزدهم<i>◆</i></span><span>NCR<i>◆</i></span><span>صورت وضعیت<i>◆</i></span><span>BIM<i>◆</i></span><span>پیش فروش<i>◆</i></span><span>مبحث نوزدهم<i>◆</i></span></div>
 </section>
 
-<section class="salons" aria-labelledby="sh">
-<div class="salons-h"><h2 id="sh">شش در ، شش راه ورود</h2><span class="sc">۰۱ / ۰۶</span></div>
-<div class="track">
-<a class="salon c-pink" href="/majalle/"><img class="img" src="/img/tribune/salon-magazine.webp?v=d6bf81727b" alt="" width="900" height="1125" loading="lazy" decoding="async"><span class="n">۱</span><small>سالن ۱</small><h3>مجله</h3><p>راهنماهایی که باید پیش از امضا ، خرید یا شروع کار خواند.</p><ul><li>۴۶ مطلب</li><li>۴ پرونده</li></ul><span class="go">ورود به سالن</span></a>
-<a class="salon c-navy" href="/naghshe-rah/"><img class="img" src="/img/tribune/salon-roadmap.webp?v=5d2fda4d25" alt="" width="900" height="1125" loading="lazy" decoding="async"><span class="n">۲</span><small>سالن ۲</small><h3>نقشه راه پروژه</h3><p>بگویید کجای پروژه اید ؛ بقیه راه را نشانتان می دهیم.</p><ul><li>۸ ایستگاه</li><li>۱۰ نقش</li></ul><span class="go">ورود به سالن</span></a>
-<a class="salon c-coral" href="/resane/"><img class="img" src="/img/tribune/salon-media.webp?v=5bd339a071" alt="" width="900" height="1125" loading="lazy" decoding="async"><span class="n">۳</span><small>سالن ۳</small><h3>رسانه</h3><p>کارگاه را ببینید ، تجربه را بشنوید ؛ بی واسطه.</p><ul><li>تی وی</li><li>پادکست</li><li>گفتگو</li></ul><span class="go">ورود به سالن</span></a>
-<a class="salon c-jade" href="/porsesh/"><img class="img" src="/img/tribune/salon-questions.webp?v=c6df1ba658" alt="" width="900" height="1125" loading="lazy" decoding="async"><span class="n">۴</span><small>سالن ۴</small><h3>پرسش و پاسخ</h3><p>پرسش واقعی ، پاسخ کوتاه ، منبع روشن.</p><ul><li>۱۲ پرسش</li><li>پرسش شما</li></ul><span class="go">ورود به سالن</span></a>
-<a class="salon c-olive" href="/abzar/"><img class="img" src="/img/tribune/salon-toolbox.webp?v=a6761efff9" alt="" width="900" height="1125" loading="lazy" decoding="async"><span class="n">۵</span><small>سالن ۵</small><h3>ابزارخانه</h3><p>از خواندن تا انجام دادن ، فقط یک قدم.</p><ul><li>ابزار</li><li>واژه نامه</li><li>تقویم</li></ul><span class="go">ورود به سالن</span></a>
-<a class="salon c-rose" href="/hamsafar/"><img class="img" src="/img/tribune/salon-join.webp?v=db400aec34" alt="" width="900" height="1125" loading="lazy" decoding="async"><span class="n">۶</span><small>سالن ۶</small><h3>همسفر شو</h3><p>تریبون را با خودتان ببرید ؛ هر روز ، در جیبتان.</p><ul><li>اینستاگرام</li><li>خبرنامه</li><li>برندها</li></ul><span class="go">ورود به سالن</span></a>
+<section class="salons wrap" id="salons" aria-labelledby="sh">
+<div class="salons-head">
+  <div>
+    <p class="salons-k">معماری محتوای تریبون</p>
+    <h2 id="sh">شش سالن ، شش راه ورود تخصصی</h2>
+  </div>
+  <p class="salons-sub">هر سالن برای یک نیاز واقعی در چرخه پروژه طراحی شده است؛ از مطالعه عمیق تا ابزار اجرا.</p>
+</div>
+
+<div class="salons-grid">
+  <!-- سالن ۱: مجله (طراحی سردبیری و نشریه تخصصی) -->
+  <article class="salon-card salon-editorial c-pink">
+    <div class="se-copy">
+      <div class="se-meta"><span class="s-badge">سالن ۱ · سردبیری</span><span class="s-stat">۴۶ مطلب · ۴ پرونده</span></div>
+      <h3>مجله تحلیلی تریبون</h3>
+      <p>راهنماهای جامع و مقاله های مستندی که باید پیش از امضا، خرید مصالح یا شروع کارگاه خواند.</p>
+      <ul class="se-picks" aria-label="مطالب برگزیده مجله">
+        <li><a href="/contracts-law/rahnamaye-gharardad-mosharekat-dar-sakht/">راهنمای کامل قرارداد مشارکت در ساخت</a></li>
+        <li><a href="/cost-investment/rahnamaye-baravord-hazine-sakht/">برآورد هزینه ساخت در شرایط تورمی</a></li>
+        <li><a href="/quality-engineering/rahnamaye-kontrol-keyfiat-ejraye-sakhteman/">کنترل کیفیت اجرا از ITP تا تحویل</a></li>
+      </ul>
+      <a class="s-cta" href="/majalle/">ورود به سالن مجله ←</a>
+    </div>
+    <a class="se-cover" href="/majalle/" aria-label="ورود به مجله تریبون">
+      <img src="/img/tribune/salon-magazine.webp?v=d6bf81727b" alt="مجله تخصصی پلاسما تریبون" width="900" height="1125" decoding="async">
+      <span class="se-issue">شماره تحریریه · پاییز ۱۴۰۵</span>
+    </a>
+  </article>
+
+  <!-- سالن ۲: نقشه راه (مسیر تصویری تعاملی چرخه پروژه) -->
+  <article class="salon-card salon-roadmap c-navy">
+    <div class="se-meta"><span class="s-badge">سالن ۲ · مسیر پروژه</span><span class="s-stat">۸ ایستگاه · ۱۰ نقش</span></div>
+    <h3>نقشه راه پروژه</h3>
+    <p>بگویید کجای پروژه اید و چه نقشی دارید؛ بقیه مسیر را ایستگاه به ایستگاه نشانتان می دهیم.</p>
+    <svg class="sr-mini-map" viewBox="0 0 360 90" aria-hidden="true">
+      <path d="M24 66 C 72 22, 118 22, 160 54 S 248 76, 290 34 S 325 22, 336 28" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3" stroke-dasharray="5 4"/>
+      <circle cx="24" cy="66" r="8" fill="#E5306F"/><circle cx="96" cy="30" r="6" fill="#F2A93B"/><circle cx="160" cy="54" r="6" fill="#fff"/><circle cx="228" cy="62" r="6" fill="#fff"/><circle cx="290" cy="34" r="6" fill="#fff"/><circle cx="336" cy="28" r="8" fill="#10B981"/>
+    </svg>
+    <div class="sr-stations"><span>۱. ایده و زمین</span><span>←</span><span>۴. تامین مالی</span><span>←</span><span>۶. کیفیت</span><span>←</span><span>۸. بازار</span></div>
+    <a class="s-cta" href="/naghshe-rah/">انتخاب نقش و شروع مسیر ←</a>
+  </article>
+
+  <!-- سالن ۳: رسانه (فضای ویدئو، مستند و صوت) -->
+  <article class="salon-card salon-media c-coral">
+    <div class="sm-bg"><img src="/img/tribune/salon-media.webp?v=5bd339a071" alt="" width="900" height="1125" decoding="async"></div>
+    <div class="sm-in">
+      <div class="se-meta"><span class="s-badge">سالن ۳ · استودیو</span><span class="s-stat">در حال آماده سازی</span></div>
+      <h3>رسانه، مستند و پادکست</h3>
+      <p>کارگاه را ببینید و تجربه مهندسان و سازندگان را بی واسطه بشنوید.</p>
+      <div class="sm-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="sm-chips"><a href="/tv/">تی وی</a><a href="/podcast/">پادکست</a><a href="/goftogoo/">گفتگو</a></div>
+      <a class="s-cta" href="/resane/">ورود به فضای رسانه ←</a>
+    </div>
+  </article>
+
+  <!-- سالن ۴: پرسش و پاسخ (سریع، خوانا و مسئله محور) -->
+  <article class="salon-card salon-qa c-jade">
+    <div class="se-meta"><span class="s-badge">سالن ۴ · مسئله محور</span><span class="s-stat">۱۲ پرسش مستند</span></div>
+    <h3>پرسش و پاسخ کارگاهی</h3>
+    <p>پرسش واقعی، پاسخ کوتاه و مستند، با ارجاع روشن به مقاله و منبع قانونی.</p>
+    <div class="sq-samples">
+      <a class="sq-item" href="/porsesh/"><strong>تفاوت صورت وضعیت موقت و قطعی چیست؟</strong><span>پاسخ کوتاه + ارجاع به راهنما</span></a>
+      <a class="sq-item" href="/porsesh/"><strong>چه زمانی گزارش عدم انطباق (NCR) صادر می شود؟</strong><span>پاسخ کوتاه + چک لیست کارگاه</span></a>
+    </div>
+    <a class="s-cta" href="/porsesh/">مشاهده پرسش ها و ثبت سوال ←</a>
+  </article>
+
+  <!-- سالن ۵: ابزارخانه (کاربردی، منظم و قابل فهم) -->
+  <article class="salon-card salon-toolbox c-olive">
+    <div class="se-meta"><span class="s-badge">سالن ۵ · میز کار</span><span class="s-stat">ابزار · واژه نامه · تقویم</span></div>
+    <h3>ابزارخانه اجرایی</h3>
+    <p>از خواندن تا انجام دادن، فقط یک قدم؛ ابزارهای آماده، واژه نامه و تقویم صنعت ساختمان.</p>
+    <div class="st-grid">
+      <a href="/abzar/"><strong>چک لیست ها</strong><small>بازرسی و قرارداد</small></a>
+      <a href="/glossary/"><strong>واژه نامه</strong><small>اصطلاحات فنی و مالی</small></a>
+      <a href="/taghvim/"><strong>تقویم صنعت</strong><small>رویدادها و مهلت ها</small></a>
+      <a href="/parvande/"><strong>پرونده ها</strong><small>مجموعه های موضوعی</small></a>
+    </div>
+    <a class="s-cta" href="/abzar/">ورود به ابزارخانه ←</a>
+  </article>
+
+  <!-- سالن ۶: همسفر شو (ارتباط مخاطبان و جامعه حرفه ای) -->
+  <article class="salon-card salon-community c-rose">
+    <div class="se-meta"><span class="s-badge">سالن ۶ · جامعه حرفه ای</span><span class="s-stat">همراهی و شبکه</span></div>
+    <h3>همسفر شو</h3>
+    <p>تریبون را با خودتان ببرید؛ یادداشت های هفتگی، کانال های ارتباطی و همکاری تخصصی با برندها.</p>
+    <div class="sc-links">
+      <a href="/hamsafar/">کانال های تریبون</a>
+      <a href="/brands/">همکاری با برندها</a>
+      <a href="/darbare/">منشور تحریریه</a>
+    </div>
+    <a class="s-cta" href="/hamsafar/">پیوستن به همسفران ←</a>
+  </article>
 </div>
 </section>
 
 <section class="stack wrap" aria-labelledby="dh">
 <div class="stack-h"><h2 id="dh">پرونده ها</h2><p>بعضی مسئله ها در یک مقاله جا نمی شوند. پرونده ها یک موضوع را از چند زاویه باز می کنند ؛ به ترتیبی که فهمیدنش آسان شود.</p></div>
-<article class="card i0 c-gold"><img class="cimg" src="/img/tribune/dossier-inflation.webp?v=663daf3cdf" alt="" width="1600" height="900" loading="lazy" decoding="async"><div><p class="k">پرونده ۱ ، پنج مطلب</p><h3>ساختن در روزگار تورم</h3><p class="d">وقتی قیمت ها ماه به ماه عوض می شود ، برآورد دیروز به کار امروز نمی آید. هزینه ، خرید ، قرارداد و نقدینگی را چطور با هم ببینید.</p><a class="doss-go" href="/parvande/#tavarom">خواندن پرونده ←</a></div><ol><li>راهنمای کامل برآورد هزینه ساخت</li><li>مدیریت زمان خرید مصالح در تورم</li><li>تعدیل قرارداد پیمانکاری</li><li>پیش بینی جریان نقدی پروژه</li><li>خرید گروهی مصالح</li></ol></article>
-<article class="card i1 c-navy"><img class="cimg" src="/img/tribune/dossier-contract.webp?v=999324a16c" alt="" width="1600" height="900" loading="lazy" decoding="async"><div><p class="k">پرونده ۲ ، چهار مطلب</p><h3>قرارداد بی دردسر</h3><p class="d">بیشتر دعواهای ساختمانی روز امضا متولد می شوند ، نه روز اختلاف. آنچه پیش از امضا باید بدانید.</p><a class="doss-go" href="/parvande/#gharardad">خواندن پرونده ←</a></div><ol><li>راهنمای قرارداد مشارکت در ساخت</li><li>شرایط عمومی پیمان</li><li>صورت وضعیت پیمانکار</li><li>پیش فروش ساختمان</li></ol></article>
-<article class="card i2 c-pink"><img class="cimg" src="/img/tribune/dossier-quality.webp?v=da757ccdae" alt="" width="1600" height="900" loading="lazy" decoding="async"><div><p class="k">پرونده ۳ ، چهار مطلب</p><h3>کیفیت ، از کارگاه تا تحویل</h3><p class="d">کیفیت را در کارگاه می سازند ، نه در جلسه تحویل. از برنامه بازرسی تا بستن آخرین ایراد.</p><a class="doss-go" href="/parvande/#keyfiat">خواندن پرونده ←</a></div><ol><li>راهنمای کنترل کیفیت اجرا</li><li>ITP و چک لیست بازرسی</li><li>NCR چیست</li><li>چرا بازرسی مستقل سرمایه گذاری است</li></ol></article>
+<article class="card i0 c-gold"><img class="cimg" src="/img/tribune/dossier-inflation.webp?v=663daf3cdf" alt="پرونده ساختن در روزگار تورم" width="1600" height="900" decoding="async"><div><p class="k">پرونده ۱ ، پنج مطلب</p><h3>ساختن در روزگار تورم</h3><p class="d">وقتی قیمت ها ماه به ماه عوض می شود ، برآورد دیروز به کار امروز نمی آید. هزینه ، خرید ، قرارداد و نقدینگی را چطور با هم ببینید.</p><a class="doss-go" href="/parvande/#tavarom">خواندن پرونده ←</a></div><ol><li>راهنمای کامل برآورد هزینه ساخت</li><li>مدیریت زمان خرید مصالح در تورم</li><li>تعدیل قرارداد پیمانکاری</li><li>پیش بینی جریان نقدی پروژه</li><li>خرید گروهی مصالح</li></ol></article>
+<article class="card i1 c-navy"><img class="cimg" src="/img/tribune/dossier-contract.webp?v=999324a16c" alt="پرونده قرارداد بی دردسر" width="1600" height="900" decoding="async"><div><p class="k">پرونده ۲ ، چهار مطلب</p><h3>قرارداد بی دردسر</h3><p class="d">بیشتر دعواهای ساختمانی روز امضا متولد می شوند ، نه روز اختلاف. آنچه پیش از امضا باید بدانید.</p><a class="doss-go" href="/parvande/#gharardad">خواندن پرونده ←</a></div><ol><li>راهنمای قرارداد مشارکت در ساخت</li><li>شرایط عمومی پیمان</li><li>صورت وضعیت پیمانکار</li><li>پیش فروش ساختمان</li></ol></article>
+<article class="card i2 c-pink"><img class="cimg" src="/img/tribune/dossier-quality.webp?v=da757ccdae" alt="پرونده کیفیت از کارگاه تا تحویل" width="1600" height="900" decoding="async"><div><p class="k">پرونده ۳ ، چهار مطلب</p><h3>کیفیت ، از کارگاه تا تحویل</h3><p class="d">کیفیت را در کارگاه می سازند ، نه در جلسه تحویل. از برنامه بازرسی تا بستن آخرین ایراد.</p><a class="doss-go" href="/parvande/#keyfiat">خواندن پرونده ←</a></div><ol><li>راهنمای کنترل کیفیت اجرا</li><li>ITP و چک لیست بازرسی</li><li>NCR چیست</li><li>چرا بازرسی مستقل سرمایه گذاری است</li></ol></article>
 </section>
 
 <section class="nums" aria-label="تریبون در یک نگاه">

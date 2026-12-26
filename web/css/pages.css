@@ -1567,3 +1567,178 @@ body.tcv2-page { background: #07101F; }
 .pm-play { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border-radius: 50%; background: rgba(214, 31, 105, .92); box-shadow: 0 0 0 10px rgba(214, 31, 105, .25); }
 .pm-play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent #fff; transform: translateX(4px); }
 .pm-cap { position: absolute; inset: auto 0 0 0; padding: 14px 18px; background: linear-gradient(transparent, rgba(8, 20, 43, .85)); color: #fff; font-weight: 800; font-size: 14px; }
+
+/* ═══════════ ارتقای بصری پلاسما تریبون: نمای اول، شش سالن متمایز، رفع تداخل و موبایل ═══════════ */
+
+/* نمای اول Hero: مأموریت و جستجو بالای خط تاشو (دسکتاپ و موبایل) */
+.tcv2 .j-stage { height: calc(100svh - 132px); min-height: 560px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: clamp(64px, 9vh, 96px); }
+.tcv2 .j-veil { background: linear-gradient(180deg, rgba(5, 11, 24, .45) 0%, rgba(5, 11, 24, .18) 34%, rgba(5, 11, 24, .78) 68%, rgba(5, 11, 24, .95) 100%); }
+.tcv2-hud { position: relative; z-index: 5; width: min(860px, 100%); margin-inline: auto; padding-inline: max(18px, env(safe-area-inset-left, 0px)); text-align: center; }
+.tcv2-hud .k { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 5px 14px; border-radius: 999px; background: rgba(7, 16, 31, .65); backdrop-filter: blur(8px); border: 1px solid rgba(238, 242, 248, .28); font-size: 12.5px; font-weight: 700; color: #F1F5F9; }
+.tcv2-h1 { margin: 0 auto; max-width: 19ch; font-size: clamp(28px, 4.6vw, 62px); font-weight: 900; line-height: 1.24; letter-spacing: -.02em; color: #fff; text-wrap: balance; text-shadow: 0 6px 36px rgba(0, 0, 0, .65); }
+.tcv2-h1 em { font-style: normal; color: var(--gold); }
+.tcv2-mission { margin: 12px auto 0; max-width: 58ch; font-size: clamp(14px, 1.5vw, 17px); line-height: 1.85; color: #DCE4F2; text-shadow: 0 2px 16px rgba(0, 0, 0, .65); }
+
+.tcv2-search-wrap { position: relative; z-index: 25; max-width: 640px; margin: 20px auto 0; }
+.tcv2 .scroll-hint { bottom: 14px; flex-direction: row; gap: 8px; font-size: 11.5px; opacity: .82; }
+.tcv2 .scroll-hint i { width: 1px; height: 18px; }
+.tcv2-search { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 16px; background: rgba(13, 26, 51, .84); backdrop-filter: blur(14px); border: 1px solid rgba(238, 242, 248, .22); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
+.tcv2-search .ic { width: 20px; height: 20px; flex: none; margin-inline-start: 10px; color: #94A3B8; }
+.tcv2-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: #fff; font: inherit; font-size: 14.5px; padding: 10px 4px; outline: none; }
+.tcv2-search input::placeholder { color: #94A3B8; }
+.tcv2-search button { flex: none; padding: 10px 18px; border: 0; border-radius: 11px; background: var(--rose); color: #fff; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; transition: filter .2s; }
+.tcv2-search button:hover { filter: brightness(1.1); }
+.tcv2-sres { position: absolute; top: calc(100% + 8px); inset-inline: 0; z-index: 30; padding: 12px; border-radius: 16px; background: #0D1A33; border: 1px solid rgba(238, 242, 248, .18); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); text-align: right; max-height: 320px; overflow-y: auto; }
+.tcv2-sres .tcv-shead { margin: 0 0 8px; font-size: 12px; color: #94A3B8; padding-inline: 6px; }
+.tcv2-sres ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tcv2-sres li a { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 10px; color: #F1F5F9; transition: background .15s; }
+.tcv2-sres li a:hover { background: rgba(255, 255, 255, .08); }
+.tcv2-sres li small { font-size: 11.5px; color: var(--gold); font-weight: 700; }
+.tcv2-sres li strong { font-size: 13.5px; font-weight: 700; }
+
+.tcv2-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.tcv2-quick a { padding: 6px 13px; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); color: #E2E8F0; font-size: 12.5px; font-weight: 600; transition: background .2s, border-color .2s; }
+.tcv2-quick a:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .35); color: #fff; }
+.tcv2-quick a.is-salons { background: rgba(229, 48, 111, .22); border-color: rgba(229, 48, 111, .55); color: #fff; font-weight: 800; }
+
+/* ریتم متعادل تر و کوتاه تر صفحه اصلی */
+.tcv2 .dawn { height: 48vh; min-height: 300px; }
+.tcv2 .manifesto { min-height: 0; padding-block: clamp(56px, 9vh, 108px); }
+.tcv2 .manifesto p { font-size: clamp(24px, 4vw, 52px); max-width: 28ch; }
+.tcv2 .marquee { padding-block: 3.5vh; }
+.tcv2 .mq-row span { font-size: clamp(26px, 4.8vw, 62px); }
+.tcv2 .stack { padding-block: clamp(56px, 9vh, 96px) clamp(32px, 5vh, 56px); }
+.tcv2 .card { margin-bottom: 18vh; }
+.tcv2 .nums { padding-block: clamp(40px, 6vh, 72px); }
+.tcv2 .invite { min-height: 0; padding-block: clamp(56px, 9vh, 108px); }
+.tcv2 .invite h2 { font-size: clamp(44px, 9vw, 128px); }
+
+/* شش سالن: شبکه معماری تحریریه با شخصیت بصری متمایز برای هر سالن */
+.tcv2 .salons { height: auto; overflow: visible; padding-block: clamp(56px, 8vh, 96px); max-width: 1240px; margin-inline: auto; }
+.salons-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-bottom: 28px; }
+.salons-k { margin: 0 0 6px; font-size: 12.5px; font-weight: 800; color: var(--rose); letter-spacing: .04em; }
+.salons-head h2 { margin: 0; font-size: clamp(24px, 3.4vw, 40px); font-weight: 900; color: var(--paper); }
+.salons-sub { margin: 0; max-width: 44ch; font-size: 14.5px; line-height: 1.8; color: var(--mute); }
+
+.salons-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+.salon-card { position: relative; border-radius: 24px; padding: 24px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; border: 1px solid rgba(11, 30, 63, .1); transition: transform .25s ease, box-shadow .25s ease; }
+.salon-card:hover { transform: translateY(-4px); box-shadow: 0 22px 44px -20px rgba(11, 30, 63, .22); }
+.se-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+.s-badge { padding: 4px 10px; border-radius: 999px; background: rgba(11, 30, 63, .07); color: var(--paper); }
+.s-stat { color: var(--mute); }
+.salon-card h3 { margin: 0; font-size: clamp(21px, 2.2vw, 28px); font-weight: 900; line-height: 1.3; }
+.salon-card p { margin: 0; font-size: 14px; line-height: 1.85; color: var(--mute); }
+.s-cta { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 800; background: var(--paper); color: #fff !important; transition: background .2s; }
+.s-cta:hover { background: var(--rose); }
+
+/* ۱. مجله: نشریه سردبیری دو ستونه */
+.salon-editorial { grid-column: span 7; background: #FFFFFF; color: #0B1E3F; display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; align-items: stretch; border-top: 4px solid #D61F69; }
+.salon-editorial .se-copy { display: flex; flex-direction: column; gap: 12px; }
+.salon-editorial .s-badge { background: rgba(214, 31, 105, .1); color: #B81457; }
+.se-picks { list-style: none; margin: 4px 0 6px; padding: 0; border-top: 1px solid rgba(11, 30, 63, .1); }
+.se-picks li { border-bottom: 1px solid rgba(11, 30, 63, .08); }
+.se-picks a { display: block; padding: 8px 0; font-size: 13.5px; font-weight: 700; color: #142B3B; transition: color .15s; }
+.se-picks a:hover { color: #D61F69; }
+.se-cover { position: relative; border-radius: 16px; overflow: hidden; min-height: 220px; background: #142B3B; }
+.se-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.se-issue { position: absolute; inset: auto 10px 10px 10px; padding: 6px 10px; border-radius: 10px; background: rgba(7, 16, 31, .78); backdrop-filter: blur(6px); color: #fff; font-size: 11.5px; font-weight: 700; text-align: center; }
+
+/* ۲. نقشه راه: مسیر تصویری تعاملی سرمه ای */
+.salon-roadmap { grid-column: span 5; background: linear-gradient(155deg, #0D1E3A 0%, #16335C 100%); color: #EEF2F8; border-color: rgba(255, 255, 255, .12); }
+.salon-roadmap h3 { color: #fff; }
+.salon-roadmap p, .salon-roadmap .s-stat { color: #B8C7DE; }
+.salon-roadmap .s-badge { background: rgba(255, 255, 255, .12); color: #fff; }
+.sr-mini-map { width: 100%; height: auto; margin: 4px 0; }
+.sr-stations { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 700; color: #E2E8F0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); }
+.salon-roadmap .s-cta { background: #F2A93B; color: #07101F !important; }
+.salon-roadmap .s-cta:hover { background: #fff; }
+
+/* ۳. رسانه: فضای استودیو، مستند و صوت */
+.salon-media { grid-column: span 5; background: #1A141B; color: #F8FAFC; border-color: rgba(255, 255, 255, .12); isolation: isolate; }
+.sm-bg { position: absolute; inset: 0; z-index: -1; opacity: .34; }
+.sm-bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sm-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 14, 24, .55), rgba(20, 14, 24, .92)); }
+.sm-in { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.salon-media h3 { color: #fff; }
+.salon-media p, .salon-media .s-stat { color: #CBD5E1; }
+.salon-media .s-badge { background: rgba(239, 68, 68, .22); color: #FCA5A5; }
+.sm-wave { display: flex; align-items: center; gap: 5px; height: 28px; margin-top: 2px; }
+.sm-wave i { display: block; width: 4px; border-radius: 4px; background: #FB7185; height: 12px; }
+.sm-wave i:nth-child(2n) { height: 24px; background: #F59E0B; }
+.sm-wave i:nth-child(3n) { height: 18px; }
+.sm-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.sm-chips a { padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #fff; font-size: 12.5px; font-weight: 700; }
+.sm-chips a:hover { background: rgba(255, 255, 255, .24); }
+.salon-media .s-cta { background: #E11D48; color: #fff !important; }
+
+/* ۴. پرسش و پاسخ: سریع، خوانا و مسئله محور */
+.salon-qa { grid-column: span 7; background: #F5FBF9; color: #0F2922; border-color: rgba(23, 102, 90, .18); border-top: 4px solid #17665A; }
+.salon-qa .s-badge { background: rgba(23, 102, 90, .12); color: #17665A; }
+.salon-qa p, .salon-qa .s-stat { color: #3E5C54; }
+.sq-samples { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 2px 0; }
+.sq-item { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid rgba(23, 102, 90, .14); transition: border-color .2s; }
+.sq-item:hover { border-color: #17665A; }
+.sq-item strong { font-size: 13.5px; font-weight: 800; color: #0F2922; line-height: 1.5; }
+.sq-item span { font-size: 12px; font-weight: 700; color: #17665A; }
+.salon-qa .s-cta { background: #17665A; }
+
+/* ۵. ابزارخانه: کاربردی، منظم و میز کار */
+.salon-toolbox { grid-column: span 7; background: #FFFFFF; color: #0B1E3F; border-top: 4px solid #84702B; }
+.salon-toolbox .s-badge { background: rgba(132, 112, 43, .12); color: #6B5A1E; }
+.st-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.st-grid a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: #F7F8F5; border: 1px solid rgba(11, 30, 63, .08); transition: border-color .2s, background .2s; }
+.st-grid a:hover { border-color: #84702B; background: #FBF9F1; }
+.st-grid strong { font-size: 14px; font-weight: 800; color: #0B1E3F; }
+.st-grid small { font-size: 12px; color: #5E6A80; }
+
+/* ۶. همسفر شو: جامعه حرفه ای و همراهی */
+.salon-community { grid-column: span 5; background: linear-gradient(155deg, #FFF5F8 0%, #FDECF2 100%); color: #1F1220; border-color: rgba(214, 31, 105, .18); border-top: 4px solid #C8215F; }
+.salon-community .s-badge { background: rgba(200, 33, 95, .12); color: #A6174D; }
+.salon-community p, .salon-community .s-stat { color: #5C4355; }
+.sc-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.sc-links a { padding: 7px 12px; border-radius: 10px; background: #fff; border: 1px solid rgba(200, 33, 95, .16); font-size: 13px; font-weight: 700; color: #1F1220; }
+.sc-links a:hover { border-color: #C8215F; color: #C8215F; }
+
+@media (max-width: 960px) {
+  .salon-editorial, .salon-roadmap, .salon-media, .salon-qa, .salon-toolbox, .salon-community { grid-column: span 12; }
+}
+@media (max-width: 760px) {
+  .tcv2 .j-stage { height: auto; min-height: calc(100svh - 132px); padding-block: 36px 32px; justify-content: center; }
+  .tcv2 .scroll-hint, .tcv2 .j-meter { display: none; }
+  .tcv2-search { flex-wrap: wrap; }
+  .tcv2-search button { width: 100%; }
+  .salon-editorial { grid-template-columns: 1fr; }
+  .se-cover { min-height: 180px; }
+  .sq-samples, .st-grid { grid-template-columns: 1fr; }
+  /* نوار سالن ها در موبایل: بدون بریدگی متن */
+  .tsb-list { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-inline-end: 20px; -webkit-mask-image: linear-gradient(to left, #000 88%, transparent 100%); mask-image: linear-gradient(to left, #000 88%, transparent 100%); }
+  .tsb-list::-webkit-scrollbar { display: none; }
+  .tsb-a { flex: none; white-space: nowrap; }
+  /* جلوگیری از تداخل دکمه دسترسی سریع موبایل با فوتر */
+  .site-foot { padding-bottom: 84px; }
+}
+
+/* جلوگیری از تداخل داک عمودی دسکتاپ با تیتر سالن ها و فوتر */
+@media (min-width: 1024px) {
+  body.tcv2-page.has-side-dock.is-dock-scrolled .day .wrap,
+  body.tcv2-page.has-side-dock.is-dock-scrolled .site-foot .foot-in {
+    padding-inline-start: 84px;
+  }
+}
+
+/* رفع تضاد رنگی در کارت ایستگاه بعدی و بالای صفحه نقشه راه */
+.tcv2-page .tnext-about { color: #142B3B !important; text-decoration: underline !important; text-underline-offset: 4px; }
+.tj-mast .ts-k { color: #142B3B; background: rgba(20, 43, 59, .08); border-color: rgba(20, 43, 59, .18); }
+.tj-map-l { paint-order: stroke; stroke: rgba(244, 246, 251, .92); stroke-width: 5px; stroke-linejoin: round; }
+
+/* مخفی سازی مربع خالی نشان بیرونی در صورت عدم دسترسی */
+.enamad-seal.is-fallback { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tcv2 .j-stage { height: auto; min-height: 520px; padding-block: 48px; }
+  .tcv2 .scroll-hint, .tcv2 .j-meter { display: none; }
+  .salon-card { transition: none; }
+}
+
+.p-prose h2, .p-prose h3, .tj-st { scroll-margin-top: 148px; }
+

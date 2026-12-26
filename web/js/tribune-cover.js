@@ -124,42 +124,48 @@
   // نوار پیشرفت
   gsap.to('.tcv2 .progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } });
 
-  // ورود: جمله اول پس از نخستین قاب
-  if (!reduce) { gsap.from('.tcv2 .beat.b1 > *', { y: 40, opacity: 0, filter: 'blur(12px)', stagger: .12, duration: 1.2, ease: 'expo.out', delay: .3 }); }
+  // ورود: نمای اول با مأموریت و جستجو
+  if (!reduce && !SMALL) {
+    gsap.from('.tcv2 .tcv2-hud > *', { y: 24, opacity: 0, stagger: .08, duration: .9, ease: 'expo.out', delay: .15 });
+  }
   var meter = document.querySelectorAll('.tcv2 .j-meter i');
 
-  // سفر سنجاق شده
-  if (!reduce) {
-    var tl = gsap.timeline({ scrollTrigger: { trigger: '.tcv2 .j-stage', start: 'top top', end: '+=420%', pin: true, scrub: .6,
+  // سفر سنجاق شده (فقط دسکتاپ و بدون Reduced Motion؛ کوتاه و کنترل شده)
+  if (!reduce && !SMALL) {
+    var tl = gsap.timeline({ scrollTrigger: { trigger: '.tcv2 .j-stage', start: 'top top', end: '+=140%', pin: true, scrub: .5,
       onUpdate: function (self) {
         var p = self.progress;
-        target = Math.min(N - 1, (p / .86) * (N - 1)); paint();
-        mk.a = Math.max(0, Math.min(1, (p - .80) / .17)); draw2d(mk.a);
-        var st = p < .25 ? 0 : p < .5 ? 1 : p < .78 ? 2 : 3; meter.forEach(function (m, i) { m.classList.toggle('on', i === st); });
+        target = Math.min(N - 1, (p / .82) * (N - 1)); paint();
+        mk.a = Math.max(0, Math.min(1, (p - .74) / .22)); draw2d(mk.a);
+        var st = p < .32 ? 0 : p < .68 ? 1 : 2; meter.forEach(function (m, i) { m.classList.toggle('on', i === st); });
       } } });
     tl.to('.tcv2 .scroll-hint', { opacity: 0, duration: .05 }, 0)
-      .to('.tcv2 .beat.b1', { opacity: 0, y: -40, duration: .08 }, .14)
-      .fromTo('.tcv2 .beat.b2', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .08 }, .26)
-      .to('.tcv2 .beat.b2', { opacity: 0, y: -40, duration: .08 }, .44)
-      .fromTo('.tcv2 .beat.b3', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .08 }, .52)
-      .to('.tcv2 .beat.b3', { opacity: 0, y: -40, duration: .08 }, .72)
-      .fromTo('.tcv2 .j-final', { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: .1 }, .86)
-      .to({}, { duration: .04 }, .96);
+      .to('.tcv2 .tcv2-hud', { opacity: 0, y: -28, duration: .12, pointerEvents: 'none' }, .16)
+      .fromTo('.tcv2 .beat.b2', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: .1 }, .28)
+      .to('.tcv2 .beat.b2', { opacity: 0, y: -32, duration: .1 }, .46)
+      .fromTo('.tcv2 .beat.b3', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: .1 }, .54)
+      .to('.tcv2 .beat.b3', { opacity: 0, y: -32, duration: .1 }, .70)
+      .fromTo('.tcv2 .j-final', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .12 }, .80)
+      .to({}, { duration: .06 }, .94);
   } else {
-    target = N - 1; mk.a = 1;
-    document.querySelector('.tcv2 .j-final').style.opacity = 1;
+    target = reduce ? N - 1 : 24;
+    mk.a = 0.85;
     document.querySelectorAll('.tcv2 .beat').forEach(function (b) { b.style.display = 'none'; });
-    var tryPaint = setInterval(function () { cur = -1; paint(); if (frames[N - 1] && frames[N - 1].complete) clearInterval(tryPaint); }, 300);
+    var jf = document.querySelector('.tcv2 .j-final');
+    if (jf) jf.style.display = 'none';
+    var tryPaint = setInterval(function () { cur = -1; paint(); if (frames[target] && frames[target].complete) clearInterval(tryPaint); }, 250);
     if (mk.render) mk.render(0);
-    draw2d(1);
+    draw2d(0.75);
   }
 
   // بیانیه: واژه به واژه روشن می شود
   var p = document.querySelector('[data-split]');
   var hot = ['تریبون', 'صداها'];
-  p.innerHTML = p.textContent.split(' ').map(function (w) { var clean = w.replace(/[.،]/g, ''); return '<span class="w' + (hot.indexOf(clean) > -1 ? ' hot' : '') + '">' + w + '</span>'; }).join(' ');
-  if (!reduce) {
-    gsap.to('.tcv2 .manifesto .w', { opacity: 1, stagger: .5, ease: 'none', scrollTrigger: { trigger: '.tcv2 .manifesto', start: 'top 75%', end: 'center 45%', scrub: true } });
+  if (p) {
+    p.innerHTML = p.textContent.split(' ').map(function (w) { var clean = w.replace(/[.،]/g, ''); return '<span class="w' + (hot.indexOf(clean) > -1 ? ' hot' : '') + '">' + w + '</span>'; }).join(' ');
+    if (!reduce) {
+      gsap.to('.tcv2 .manifesto .w', { opacity: 1, stagger: .4, ease: 'none', scrollTrigger: { trigger: '.tcv2 .manifesto', start: 'top 80%', end: 'center 52%', scrub: true } });
+    }
   }
 
   // نوار واژه ها با شتاب پیمایش
@@ -174,17 +180,6 @@
       tweens.forEach(function (tw) { gsap.to(tw, { timeScale: 1 + Math.abs(v), duration: .3, overwrite: true }); gsap.to(tw, { timeScale: 1, duration: 1.2, delay: .3 }); });
     } });
   } else { tweens.forEach(function (tw) { tw.pause(); }); }
-
-  // سالن ها: گذر افقی سنجاق شده
-  var track = document.querySelector('.tcv2 .track');
-  var counter = document.querySelector('.tcv2 .sc');
-  if (!reduce) {
-    var dist = function () { return Math.max(0, track.scrollWidth - innerWidth); };
-    gsap.to(track, { x: function () { return dist(); }, ease: 'none', scrollTrigger: {
-      trigger: '.tcv2 .salons', start: 'top top', end: function () { return '+=' + dist(); }, pin: true, scrub: 1, invalidateOnRefresh: true,
-      onUpdate: function (self) { var i = Math.min(6, Math.floor(self.progress * 6) + 1); counter.textContent = fa(String(i).padStart(2, '0')) + ' / ۰۶'; }
-    } });
-  }
 
   // پرونده ها: کارت قبلی عقب می رود
   if (!reduce) {

@@ -78,23 +78,11 @@ jobs:
           echo "=== SUDO & RSYNC WRITE CHECK ==="
           sudo -n true 2>/dev/null && echo "SUDO_NOPASSWD=YES" || echo "SUDO_NOPASSWD=NO"
           test -w /var/www/plusma-tribune/web && echo "WEB_WRITABLE=YES" || echo "WEB_WRITABLE=NO"
-          echo "=== NODE & PORT 3080 ==="
+          echo "=== NODE & PORT 3085 ==="
           /usr/local/bin/node -v 2>&1 || echo "NODE_MISSING"
-          sudo ss -tlnp 2>/dev/null | grep -E ':80 |:443 |:3080 ' || true
-          echo "=== ACTIVE WEBSERVER / DOCKER CONTAINERS ==="
-          command -v nginx && nginx -v 2>&1 || echo "HOST_NGINX=NONE"
-          command -v caddy && caddy version 2>&1 || echo "HOST_CADDY=NONE"
-          if command -v docker >/dev/null 2>&1; then
-            sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}' 2>&1 || true
-            for c in $(sudo docker ps -q 2>/dev/null); do
-              NAME=$(sudo docker inspect -f '{{.Name}}' "$c" | tr -d '/')
-              NET=$(sudo docker inspect -f '{{.HostConfig.NetworkMode}}' "$c")
-              MOUNTS=$(sudo docker inspect -f '{{range .Mounts}}{{.Source}}->{{.Destination}} {{end}}' "$c")
-              echo "CONTAINER=$NAME NET=$NET MOUNTS=$MOUNTS"
-            done
-          fi
-          echo "=== TRIBUNE VHOST DISCOVERY ==="
-          sudo grep -rn "tribune\.plusmaco\.ir" /etc/ /opt/ /srv/ /root/ 2>/dev/null | head -n 30 || echo "NO_TRIBUNE_VHOST_FOUND"
+          sudo ss -tlnp 2>/dev/null | grep -E ':80 |:443 |:3085 ' || true
+          echo "=== ACTIVE PROXY CONTAINER ==="
+          sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}' 2>&1 || true
           echo "=== SYSTEMD & PATHS ==="
           systemctl status plusma-tribune --no-pager 2>&1 || echo "SERVICE_NOT_INSTALLED"
           ls -ld /var/www/plusma-tribune /var/www/plusma-tribune/web /var/www/plusma-tribune/web/uploads /var/lib/plusma-tribune /etc/plusma-tribune 2>&1 || true
@@ -136,17 +124,14 @@ jobs:
           export PATH="$PATH:/usr/local/bin:/usr/sbin:/sbin"
           /usr/local/bin/node -v | grep -q '^v22\.' || { echo "FATAL: Node 22 missing"; exit 1; }
           sudo -n true || { echo "FATAL: Passwordless sudo required"; exit 1; }
-          test -w /var/www/plusma-tribune/web || { echo "FATAL: /var/www/plusma-tribune/web not writable for rsync"; exit 1; }
+          test -w /var/www/plusma-tribune/web || { echo "FATAL: /var/www/plusma-tribune/web not writable"; exit 1; }
           AVAIL_MB=$(df -BM --output=avail / | tail -1 | tr -dc '0-9')
           [ "$AVAIL_MB" -ge 500 ] || { echo "FATAL: Less than 500MB free disk ($AVAIL_MB MB)"; exit 1; }
-          if sudo ss -tlnp | grep -q ':3080 '; then
-            systemctl is-active --quiet plusma-tribune || { echo "FATAL: Port 3080 occupied by another process"; exit 1; }
+          if sudo ss -tlnp | grep -q ':3085 '; then
+            systemctl is-active --quiet plusma-tribune || { echo "FATAL: Port 3085 occupied by another process"; exit 1; }
           fi
-          PROXY_FOUND=0
-          if command -v nginx >/dev/null 2>&1 && systemctl is-active --quiet nginx; then PROXY_FOUND=1; fi
-          if command -v caddy >/dev/null 2>&1 && systemctl is-active --quiet caddy; then PROXY_FOUND=1; fi
-          if command -v docker >/dev/null 2>&1 && sudo docker ps --format '{{.Ports}}' | grep -qE '(:80->|:443->|80/tcp|443/tcp)'; then PROXY_FOUND=1; fi
-          [ "$PROXY_FOUND" -eq 1 ] || { echo "FATAL: No active reverse proxy (host or Docker) detected on :80/:443"; exit 1; }
+          CADDY_FILE=$(sudo docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' edge-caddy-caddy-1 2>/dev/null || true)
+          test -n "$CADDY_FILE" && sudo test -f "$CADDY_FILE" || { echo "FATAL: edge-caddy-caddy-1 Caddyfile not found"; exit 1; }
           EOF
 
       - name: Pre-deploy recoverable backup and safe sync
@@ -163,6 +148,8 @@ jobs:
           if [ -d /var/www/plusma-tribune/web ]; then
             sudo tar -czf "/var/backups/plusma-tribune/predeploy-web-${STAMP}.tar.gz" -C /var/www/plusma-tribune web
           fi
+          CADDY_FILE=$(sudo docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' edge-caddy-caddy-1)
+          sudo cp "$CADDY_FILE" "/var/backups/plusma-tribune/Caddyfile-${STAMP}"
           if [ -f /var/lib/plusma-tribune/tribune.db ]; then
             cd /var/www/plusma-tribune && sudo -u www-data TRIBUNE_DB_PATH=/var/lib/plusma-tribune/tribune.db /usr/local/bin/node server/backup.mjs
           fi
@@ -173,7 +160,7 @@ jobs:
           ADMIN_SEED_USER=tribune_editor
           ADMIN_SEED_PASS=${RAND_PASS}
           HOST=127.0.0.1
-          PORT=3080
+          PORT=3085
           ENVEOF"
             sudo chown root:www-data /etc/plusma-tribune/env
             sudo chmod 0640 /etc/plusma-tribune/env
@@ -184,7 +171,7 @@ jobs:
           rsync -az --delete -e "$SSH_CMD" deploy/ "$TARGET:/var/www/plusma-tribune/deploy/"
           rsync -az -e "$SSH_CMD" package.json "$TARGET:/var/www/plusma-tribune/package.json"
 
-      - name: Start systemd service, configure active reverse proxy & smoke test
+      - name: Start systemd service, update edge-caddy tribune block & smoke test
         shell: bash
         run: |
           SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
@@ -197,30 +184,76 @@ jobs:
           sudo systemctl enable plusma-tribune
           sudo systemctl restart plusma-tribune
 
-          # Validate active reverse proxy (host or Dockerized) without touching other Plusma domains
-          if command -v nginx >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
-            sudo nginx -t && sudo systemctl reload nginx
-          elif command -v caddy >/dev/null 2>&1 && systemctl is-active --quiet caddy; then
-            sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
-          else
-            PROXY_CTR=$(sudo docker ps --format '{{.Names}} {{.Ports}}' | awk '/:80->|:443->|80\/tcp|443\/tcp/ {print $1; exit}')
-            test -n "$PROXY_CTR" || { echo "FATAL: No active proxy container found"; exit 1; }
-            if sudo docker exec "$PROXY_CTR" sh -c 'command -v nginx >/dev/null 2>&1'; then
-              sudo docker exec "$PROXY_CTR" nginx -t
-              sudo docker exec "$PROXY_CTR" nginx -s reload
-            elif sudo docker exec "$PROXY_CTR" sh -c 'command -v caddy >/dev/null 2>&1'; then
-              sudo docker exec "$PROXY_CTR" caddy reload --config /etc/caddy/Caddyfile
-            else
-              echo "FATAL: Unsupported proxy container $PROXY_CTR"
-              exit 1
-            fi
-          fi
+          CADDY_FILE=$(sudo docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' edge-caddy-caddy-1)
+          sudo python3 - "$CADDY_FILE" << 'PYEOF'
+          import sys, re
+          path = sys.argv[1]
+          text = open(path, 'r', encoding='utf-8').read()
+          new_block = """tribune.plusmaco.ir {
+          	encode zstd gzip
+
+          	header {
+          		X-Content-Type-Options "nosniff"
+          		X-Frame-Options "SAMEORIGIN"
+          		Referrer-Policy "strict-origin-when-cross-origin"
+          		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+          		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://trustseal.enamad.ir; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';"
+          		-Server
+          	}
+
+          	@blocked path */.*
+          	respond @blocked 404
+
+          	handle /api/* {
+          		reverse_proxy 127.0.0.1:3085
+          	}
+
+          	handle /sitemap.xml {
+          		reverse_proxy 127.0.0.1:3085
+          	}
+
+          	handle {
+          		root * /var/www/plusma-tribune/web
+          		@static file {
+          			try_files {path} {path}/ {path}/index.html
+          		}
+          		handle @static {
+          			file_server
+          		}
+          		handle {
+          			reverse_proxy 127.0.0.1:3085
+          		}
+          	}
+          }"""
+
+          # Find and replace only the tribune.plusmaco.ir { ... } block
+          m = re.search(r'(?m)^tribune\.plusmaco\.ir\s*\{', text)
+          if m:
+            start = m.start()
+            depth = 0
+            i = text.index('{', start)
+            while i < len(text):
+              if text[i] == '{': depth += 1
+              elif text[i] == '}':
+                depth -= 1
+                if depth == 0:
+                  end = i + 1
+                  break
+              i += 1
+            updated = text[:start] + new_block + text[end:]
+          else:
+            updated = text.rstrip() + "\n\n" + new_block + "\n"
+          open(path, 'w', encoding='utf-8').write(updated)
+          PYEOF
+
+          sudo docker exec edge-caddy-caddy-1 caddy validate --config /etc/caddy/Caddyfile
+          sudo docker exec edge-caddy-caddy-1 caddy reload --config /etc/caddy/Caddyfile
 
           sleep 2
           # Local Backend Smoke Test
-          curl -fsS http://127.0.0.1:3080/api/health
-          curl -fsS http://127.0.0.1:3080/sitemap.xml | grep -q 'tribune.plusmaco.ir'
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3080/non-existent-404-check)" = "404"
+          curl -fsS http://127.0.0.1:3085/api/health
+          curl -fsS http://127.0.0.1:3085/sitemap.xml | grep -q 'tribune.plusmaco.ir'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3085/non-existent-404-check)" = "404"
 
           # Public HTTPS Smoke Test on https://tribune.plusmaco.ir
           curl -fsS https://tribune.plusmaco.ir/ >/dev/null
@@ -246,8 +279,10 @@ jobs:
           if [ -n "$STAMP" ] && [ -f "/var/backups/plusma-tribune/predeploy-web-${STAMP}.tar.gz" ]; then
             sudo tar -xzf "/var/backups/plusma-tribune/predeploy-web-${STAMP}.tar.gz" -C /var/www/plusma-tribune
           fi
-          if command -v nginx >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
-            sudo nginx -t && sudo systemctl reload nginx || true
+          CADDY_FILE=$(sudo docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' edge-caddy-caddy-1 2>/dev/null || true)
+          if [ -n "$STAMP" ] && [ -n "$CADDY_FILE" ] && [ -f "/var/backups/plusma-tribune/Caddyfile-${STAMP}" ]; then
+            sudo cp "/var/backups/plusma-tribune/Caddyfile-${STAMP}" "$CADDY_FILE"
+            sudo docker exec edge-caddy-caddy-1 caddy reload --config /etc/caddy/Caddyfile || true
           fi
           echo "=== ROLLBACK COMPLETE ==="
           EOF

@@ -735,7 +735,7 @@ export function createAppServer(db) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const port = Number(process.env.PORT || 3080);
+  const port = Number(process.env.PORT || 3085);
   const host = process.env.HOST || '127.0.0.1';
   const db = initDatabase();
   const server = createAppServer(db);

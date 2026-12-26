@@ -14,11 +14,11 @@ tribune.plusmaco.ir {
     respond @blocked 404
 
     handle /api/* {
-        reverse_proxy 127.0.0.1:3080
+        reverse_proxy 127.0.0.1:3085
     }
 
     handle /sitemap.xml {
-        reverse_proxy 127.0.0.1:3080
+        reverse_proxy 127.0.0.1:3085
     }
 
     handle {
@@ -30,7 +30,7 @@ tribune.plusmaco.ir {
             file_server
         }
         handle {
-            reverse_proxy 127.0.0.1:3080
+            reverse_proxy 127.0.0.1:3085
         }
     }
 }

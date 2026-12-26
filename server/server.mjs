@@ -536,6 +536,27 @@ export function createAppServer(db) {
         return sendJson(res, 200, { ok: true, revisions: rows });
       }
 
+      const restoreMatch = pathname.match(/^\/api\/admin\/articles\/(\d+)\/restore\/(\d+)$/);
+      if (restoreMatch && method === 'POST') {
+        const auth = requireAuth(req, res, 'articles:write', true);
+        if (!auth) return;
+        const artId = Number(restoreMatch[1]);
+        const revId = Number(restoreMatch[2]);
+        const art = db.prepare('SELECT * FROM articles WHERE id = ?').get(artId);
+        const rev = db.prepare('SELECT * FROM article_revisions WHERE id = ? AND article_id = ?').get(revId, artId);
+        if (!art || !rev) return sendJson(res, 404, { ok: false, error: 'نسخه یا مطلب یافت نشد' });
+        if (auth.user.role === 'author' && art.author_id !== auth.user.id) {
+          return sendJson(res, 403, { ok: false, error: 'دسترسی غیرمجاز' });
+        }
+        const nextVer = art.version + 1;
+        db.prepare("UPDATE articles SET title = ?, summary = ?, body_html = ?, version = ?, updated_at = datetime('now') WHERE id = ?")
+          .run(rev.title, rev.summary, rev.body_html, nextVer, artId);
+        db.prepare("INSERT INTO article_revisions (article_id, version, title, summary, body_html, status, editor_id, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+          .run(artId, nextVer, rev.title, rev.summary, rev.body_html, art.status, auth.user.id, `بازیابی از نسخه ${rev.version}`);
+        logAudit(db, auth, 'article.restore', 'article', artId, `from_rev=${revId}->v=${nextVer}`, req);
+        return sendJson(res, 200, { ok: true, version: nextVer, restoredFromVersion: rev.version });
+      }
+
       // ─── Admin Dossiers ───
       if (pathname === '/api/admin/dossiers' && method === 'GET') {
         const auth = requireAuth(req, res, 'articles:read');
@@ -667,8 +688,45 @@ export function createAppServer(db) {
         return sendJson(res, 200, { ok: true, backup });
       }
 
+      if (pathname === '/sitemap.xml' && method === 'GET') {
+        const baseXml = fs.readFileSync(path.join(WEB_DIR, 'sitemap.xml'), 'utf8');
+        const published = db.prepare("SELECT slug, updated_at FROM articles WHERE status = 'published'").all();
+        let extra = '';
+        for (const a of published) {
+          const loc = `https://tribune.plusmaco.ir${a.slug}`;
+          if (!baseXml.includes(loc)) {
+            const lm = String(a.updated_at || '').slice(0, 10) || '2026-12-26';
+            extra += `  <url><loc>${loc}</loc><lastmod>${lm}</lastmod></url>\n`;
+          }
+        }
+        const outXml = extra ? baseXml.replace('</urlset>', `${extra}</urlset>`) : baseXml;
+        res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(outXml);
+      }
+
       if (pathname.startsWith('/api/')) {
         return sendJson(res, 404, { ok: false, error: 'مسیر API یافت نشد' });
+      }
+
+      // اگر مقاله ای از طریق CMS منتشر شده و فایل استاتیک روی دیسک ندارد، خروجی عمومی تولید شود
+      if (method === 'GET' && !path.extname(pathname)) {
+        const normSlug = pathname.endsWith('/') ? pathname : `${pathname}/`;
+        const diskHtml = path.join(WEB_DIR, normSlug, 'index.html');
+        if (!fs.existsSync(diskHtml)) {
+          const cmsArt = db.prepare("SELECT * FROM articles WHERE slug = ? AND status = 'published'").get(normSlug);
+          if (cmsArt) {
+            const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(cmsArt.title)} | پلاسما تریبون</title><meta name="description" content="${escHtml(cmsArt.summary)}"><link rel="stylesheet" href="/design-system/tokens.css"><link rel="stylesheet" href="/design-system/components.css"><link rel="stylesheet" href="/css/plasma.css"><link rel="stylesheet" href="/css/pages.css"></head><body class="inner-page trb-page"><main id="main" class="p-main wrap" style="padding-block:48px;max-width:74ch"><nav class="p-crumb"><a href="/">پلاسما تریبون</a> › <a href="/majalle/">مجله</a> › <span>${escHtml(cmsArt.title)}</span></nav><h1>${escHtml(cmsArt.title)}</h1><p class="p-lead">${escHtml(cmsArt.summary)}</p><article class="p-prose">${cmsArt.body_html || '<p>' + escHtml(cmsArt.summary) + '</p>'}</article></main></body></html>`;
+            res.writeHead(200, {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Content-Security-Policy': CSP_POLICY,
+              'X-Content-Type-Options': 'nosniff',
+              'X-Frame-Options': 'SAMEORIGIN',
+              'Referrer-Policy': 'strict-origin-when-cross-origin'
+            });
+            return res.end(html);
+          }
+        }
       }
 
       return serveStatic(req, res, pathname);

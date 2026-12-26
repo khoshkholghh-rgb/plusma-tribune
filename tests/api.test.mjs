@@ -152,6 +152,10 @@ test('all 4 RBAC roles, full article lifecycle, public publish, sitemap, and ver
 
   const pubPageAfterRestore = await (await fetch(`${baseUrl}/majalle/test-workflow/`)).text();
   assert.ok(pubPageAfterRestore.includes('عنوان نسخه اول'));
+
+  // Untouched static article serves disk HTML; CMS-edited existing slug overrides disk HTML
+  const staticRes = await (await fetch(`${baseUrl}/contracts-law/rahnamaye-gharardad-mosharekat-dar-sakht/`)).text();
+  assert.ok(staticRes.includes('مشارکت در ساخت چیست'));
 });
 
 test('media upload, public forms, request inbox, newsletter subscribe & unsubscribe', async () => {

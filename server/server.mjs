@@ -708,24 +708,21 @@ export function createAppServer(db) {
         return sendJson(res, 404, { ok: false, error: 'مسیر API یافت نشد' });
       }
 
-      // اگر مقاله ای از طریق CMS منتشر شده و فایل استاتیک روی دیسک ندارد، خروجی عمومی تولید شود
+      // مقالات منتشرشده یا ویرایش‌شده در CMS (دارای body_html غیرخالی) بر فایل استاتیک دیسک اولویت دارند
       if (method === 'GET' && !path.extname(pathname)) {
         const normSlug = pathname.endsWith('/') ? pathname : `${pathname}/`;
-        const diskHtml = path.join(WEB_DIR, normSlug, 'index.html');
-        if (!fs.existsSync(diskHtml)) {
-          const cmsArt = db.prepare("SELECT * FROM articles WHERE slug = ? AND status = 'published'").get(normSlug);
-          if (cmsArt) {
-            const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(cmsArt.title)} | پلاسما تریبون</title><meta name="description" content="${escHtml(cmsArt.summary)}"><link rel="stylesheet" href="/design-system/tokens.css"><link rel="stylesheet" href="/design-system/components.css"><link rel="stylesheet" href="/css/plasma.css"><link rel="stylesheet" href="/css/pages.css"></head><body class="inner-page trb-page"><main id="main" class="p-main wrap" style="padding-block:48px;max-width:74ch"><nav class="p-crumb"><a href="/">پلاسما تریبون</a> › <a href="/majalle/">مجله</a> › <span>${escHtml(cmsArt.title)}</span></nav><h1>${escHtml(cmsArt.title)}</h1><p class="p-lead">${escHtml(cmsArt.summary)}</p><article class="p-prose">${cmsArt.body_html || '<p>' + escHtml(cmsArt.summary) + '</p>'}</article></main></body></html>`;
-            res.writeHead(200, {
-              'Content-Type': 'text/html; charset=utf-8',
-              'Content-Security-Policy': CSP_POLICY,
-              'X-Content-Type-Options': 'nosniff',
-              'X-Frame-Options': 'SAMEORIGIN',
-              'Referrer-Policy': 'strict-origin-when-cross-origin'
-            });
-            return res.end(html);
-          }
+        const cmsArt = db.prepare("SELECT * FROM articles WHERE slug = ? AND status = 'published' AND length(trim(body_html)) > 0").get(normSlug);
+        if (cmsArt) {
+          const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(cmsArt.title)} | پلاسما تریبون</title><meta name="description" content="${escHtml(cmsArt.summary)}"><link rel="stylesheet" href="/design-system/tokens.css"><link rel="stylesheet" href="/design-system/components.css"><link rel="stylesheet" href="/css/plasma.css"><link rel="stylesheet" href="/css/pages.css"></head><body class="inner-page trb-page"><main id="main" class="p-main wrap" style="padding-block:48px;max-width:74ch"><nav class="p-crumb"><a href="/">پلاسما تریبون</a> › <a href="/majalle/">مجله</a> › <span>${escHtml(cmsArt.title)}</span></nav><h1>${escHtml(cmsArt.title)}</h1><p class="p-lead">${escHtml(cmsArt.summary)}</p><article class="p-prose">${cmsArt.body_html}</article></main></body></html>`;
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Security-Policy': CSP_POLICY,
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'SAMEORIGIN',
+            'Referrer-Policy': 'strict-origin-when-cross-origin'
+          });
+          return res.end(html);
         }
       }
 

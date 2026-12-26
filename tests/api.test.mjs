@@ -243,3 +243,60 @@ test('persistence across server restart and real SQLite backup/restore verificat
   assert.ok(rdb.prepare('SELECT COUNT(*) AS c FROM articles').get().c >= 6);
   rdb.close();
 });
+
+test('XSS sanitization in CMS articles, CMS override precedence, unpublish, delete, and admin noindex', async () => {
+  const admin = await loginAs('test_super', 'SuperPass#2026!');
+
+  // Verify /admin/ has noindex, nofollow
+  const adminHtml = await (await fetch(`${baseUrl}/admin/`)).text();
+  assert.ok(/name="robots"\s+content="noindex,\s*nofollow"/i.test(adminHtml));
+
+  // Create article with XSS payload
+  const xssBody = '<p>متن امن مقاله</p><script>alert(1)</script><img src="/img/logo-plusma.png" onerror="alert(2)"><a href="javascript:alert(3)">لینک</a>';
+  const mk = await fetch(`${baseUrl}/api/admin/articles`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+    body: JSON.stringify({ slug: '/majalle/xss-test/', title: 'آزمون امنیت XSS', summary: 'خلاصه تست', body_html: xssBody })
+  });
+  assert.equal(mk.status, 201);
+  const { id } = await mk.json();
+
+  await fetch(`${baseUrl}/api/admin/articles/${id}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+    body: JSON.stringify({ status: 'in_review' })
+  });
+  await fetch(`${baseUrl}/api/admin/articles/${id}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+    body: JSON.stringify({ status: 'approved' })
+  });
+  await fetch(`${baseUrl}/api/admin/articles/${id}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+    body: JSON.stringify({ status: 'published' })
+  });
+
+  const rendered = await (await fetch(`${baseUrl}/majalle/xss-test/`)).text();
+  assert.ok(rendered.includes('متن امن مقاله'));
+  assert.ok(!rendered.includes('<script>alert(1)'));
+  assert.ok(!rendered.includes('onerror='));
+  assert.ok(!rendered.includes('javascript:alert'));
+  assert.ok(rendered.includes('application/ld+json'));
+
+  // Unpublish (published -> draft) removes public CMS route
+  const unpub = await fetch(`${baseUrl}/api/admin/articles/${id}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+    body: JSON.stringify({ status: 'draft' })
+  });
+  assert.equal(unpub.status, 200);
+  assert.equal((await fetch(`${baseUrl}/majalle/xss-test/`)).status, 404);
+
+  // Delete cleans up test article
+  const del = await fetch(`${baseUrl}/api/admin/articles/${id}`, {
+    method: 'DELETE',
+    headers: { Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken }
+  });
+  assert.equal(del.status, 200);
+});

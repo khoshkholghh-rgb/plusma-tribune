@@ -148,3 +148,24 @@ sudo systemctl start plusma-tribune
    - مرورگر داخل سندباکس این VM به دلیل محدودیت شبکه خروجی (`ERR_TUNNEL_CONNECTION_FAILED`) امکان باز کردن `https://tribune.plusmaco.ir` را نداشت؛ بررسی بصری زنده باید توسط کارفرما در مرورگر شخصی انجام شود (تمام بررسی‌های مرورگر قبلاً روی سرور محلی هم‌ارز با موفقیت انجام شده‌اند).
    - **دریافت اعتبارنامه جدید مدیریت:** مالک سرور می‌تواند با دستور `sudo cat /etc/plusma-tribune/env` نام کاربری و رمز عبور اولیه تولیدشده را مشاهده و پس از اولین ورود در `/admin/` آن را تغییر دهد.
    - **ارسال واقعی ایمیل خبرنامه (SMTP/ESP):** همچنان در وضعیت «در انتظار راه‌اندازی» است و تا زمان اتصال سرویس ایمیل عملیاتی نیست.
+
+---
+
+## ۶. کنترل کیفیت نهایی و تکمیل نواقص (شاخه `fix/qa-cms-xss-backup` — PR #5)
+
+### الف) فهرست نواقص شناسایی‌شده و اصلاح‌شده
+1. **امنیت CMS (Stored XSS):** افزودن `sanitizeHtml()` در [server/server.mjs](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/server/server.mjs) برای حذف `<script>`، `<iframe>`، رویدادهای `on*=` و نشانی‌های `javascript:` در زمان ذخیره و رندر مقالات CMS + افزودن `canonical`، Open Graph، `Estedad-VF.woff2` و `Article` JSON-LD Schema در خروجی مقالات CMS.
+2. **تکمیل رابط کاربری CMS (`/admin/`):** اتصال دکمه ذخیره/ویرایش مقاله (`#adm-add-post`)، افزودن فیلدهای `Slug`، محور و متن مقاله، دکمه‌های **ویرایش**، **بازگشت از انتشار** (`published → draft`)، **بازیابی نسخه قبل** و **حذف** (`DELETE /api/admin/articles/:id`) و اصلاح شناسه `#m-type` برای آپلود رسانه در [web/admin/index.html](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/web/admin/index.html) و [web/js/admin.js](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/web/js/admin.js).
+3. **پشتیبان‌گیری جامع و دوره‌ای:** ارتقای [server/backup.mjs](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/server/backup.mjs) برای پشتیبان‌گیری هم‌زمان از پایگاه داده SQLite (CMS و خبرنامه) و فایل‌های `web/uploads/` با نگهداری ۱۴ نسخه + افزودن سرویس و تایمر روزانه `systemd` (`plusma-tribune-backup.timer`) و بکاپ `/etc/plusma-tribune/env` و سرویس قبل از استقرار در [.github/workflows/ci.yml](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/.github/workflows/ci.yml).
+4. **رضایت خبرنامه:** افزودن چک‌باکس صریح رضایت کاربر به فرم خبرنامه در [web/hamsafar/index.html](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/web/hamsafar/index.html).
+
+### ب) وضعیت نهایی الزامات (PASS / FAIL / BLOCKED / NOT TESTED)
+- **آزمون‌های Unit، API، RBAC، XSS، CMS Lifecycle و Backup/Restore (`npm test`):** **PASS (۶/۶)**
+- **ممیزی ۷۳ صفحه HTML (SEO، Canonical، Open Graph، JSON-LD، لینک‌های داخلی، `robots.txt`، `Estedad-VF.woff2` و CSP):** **PASS (۷۳/۷۳، ۰ لینک شکسته)**
+- **بررسی مرورگر زنده `https://tribune.plusmaco.ir/` از داخل سندباکس VM:** **BLOCKED** (`ERR_TUNNEL_CONNECTION_FAILED` در شبکه سندباکس؛ اما Smoke Test روی سرور زنده در Run `52023978491` و بررسی کامل مرورگر دسکتاپ/موبایل روی سرور محلی هم‌ارز **PASS** بوده‌اند)
+- **ارسال واقعی ایمیل خبرنامه (SMTP/ESP):** **NOT TESTED / PENDING** (ثبت عضویت و لغو عضویت **PASS**؛ ارسال واقعی ایمیل تا زمان اتصال SMTP/ESP عملیاتی نیست)
+
+### ج) موارد باقی‌مانده با اولویت
+- **P0:** ندارد.
+- **P1:** ۱) اتصال سرویس SMTP/ESP برای ارسال واقعی خبرنامه؛ ۲) دریافت اعتبارنامه جدید مدیریت توسط مالک از `/etc/plusma-tribune/env` و تغییر رمز؛ ۳) بررسی بصری `https://tribune.plusmaco.ir/` در مرورگر خارج از سندباکس توسط کارفرما.
+- **P2:** ابطال اعتبارنامه قدیمی در سایر سیستم‌های احتمالی و بررسی دستی `d63b221` در صورت دسترسی محلی مالک.

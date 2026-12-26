@@ -1,0 +1,10 @@
+[Unit]
+Description=Plusma Tribune Daily Atomic Backup (SQLite + Uploads)
+After=plusma-tribune.service
+
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/var/www/plusma-tribune
+EnvironmentFile=-/etc/plusma-tribune/env
+ExecStart=/usr/local/bin/node /var/www/plusma-tribune/server/backup.mjs

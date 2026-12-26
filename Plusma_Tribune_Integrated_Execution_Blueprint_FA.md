@@ -123,3 +123,28 @@ sudo systemctl start plusma-tribune
 2. **انتقال کنترل‌های حیاتی به پیش از اولین تغییر و پشتیبانی Docker Proxy ([.github/workflows/ci.yml](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/.github/workflows/ci.yml)):** بررسی `Node v22`، `sudo -n`، مجوز نوشتن `rsync`، فضای دیسک `>= 500MB`، آزاد بودن پورت `3080` و احراز Proxy فعال (هاست یا کانتینر Docker) پیش از هرگونه تغییر روی سرور.
 3. **Smoke Test روی دامنه عمومی و Rollback خودکار:** بررسی کامل `https://tribune.plusmaco.ir` (`/`, `/majalle/`, `/admin/`, `/api/health`, `/sitemap.xml`, `404`, `/fonts/Estedad-VF.woff2`) به همراه گام `if: failure()` برای بازگردانی خودکار `web/` و تنظیمات وب‌سرور در صورت شکست استقرار.
 4. **تحویل امن اعتبارنامه جدید مدیریت:** رمز اولیه تصادفی مستقیماً در `/etc/plusma-tribune/env` (`0640 root:www-data`) بدون چاپ در لاگ CI ذخیره می‌شود و مالک پس از استقرار با `sudo cat /etc/plusma-tribune/env` آن را دریافت می‌کند. اعتبارنامه قدیمی از کد حذف شده و در احراز هویت `scrypt` سرور پذیرفته نمی‌شود.
+
+---
+
+## ۵. گزارش استقرار نهایی Production (Deployed)
+
+- **شاخه مستقرشده:** `main`
+- **SHA مستقرشده در Production:** `f8eb50fb5e29af99218cae098abf7361b1cfee46`
+- **شناسه Deployment در GitHub Actions:** Run `52023978491` (`Validate & Deploy tribune.plusmaco.ir` — هر دو Job `validate` و `deploy` با وضعیت **SUCCESS**؛ گام `Auto-rollback` بدون نیاز **SKIPPED**)
+
+### نتایج بررسی نسخه زنده و پشتیبان‌گیری
+1. **سرویس Backend و پایگاه داده:** سرویس `plusma-tribune.service` روی `127.0.0.1:3085` (Node `v22.23.3`) فعال است؛ پایگاه داده در `/var/lib/plusma-tribune/tribune.db` و فایل محیطی محرمانه در `/etc/plusma-tribune/env` (`0640 root:www-data`) ایجاد شدند.
+2. **پیکربندی Reverse Proxy:** بلوک `tribune.plusmaco.ir` در `Caddyfile` کانتینر `edge-caddy-caddy-1` با `caddy validate` تأیید و با `caddy reload` بدون اختلال در سایر دامنه‌های پلاسما اعمال شد.
+3. **نتایج Smoke Test روی دامنه عمومی `https://tribune.plusmaco.ir` (اجراشده روی سرور زنده):**
+   - `https://tribune.plusmaco.ir/` (`200 OK`)
+   - `https://tribune.plusmaco.ir/majalle/` (`200 OK`)
+   - `https://tribune.plusmaco.ir/admin/` (`200 OK`)
+   - `https://tribune.plusmaco.ir/fonts/Estedad-VF.woff2` (`200 OK`)
+   - `https://tribune.plusmaco.ir/api/health` (`200 OK` → `{"ok":true,"service":"plusma-tribune","counts":{"articles":6,"issues":8,"dossiers":3}}`)
+   - `https://tribune.plusmaco.ir/sitemap.xml` (`200 OK` همراه با `tribune.plusmaco.ir`)
+   - `https://tribune.plusmaco.ir/non-existent-404-check` (`404`)
+4. **پشتیبان‌گیری پیش از استقرار:** نسخه کامل قبلی `web/` در `/var/backups/plusma-tribune/predeploy-web-<STAMP>.tar.gz` و کپی قبلی `Caddyfile` در `/var/backups/plusma-tribune/Caddyfile-<STAMP>` ذخیره شده‌اند.
+5. **محدودیت مرورگر سندباکس VM و موارد باقی‌مانده:**
+   - مرورگر داخل سندباکس این VM به دلیل محدودیت شبکه خروجی (`ERR_TUNNEL_CONNECTION_FAILED`) امکان باز کردن `https://tribune.plusmaco.ir` را نداشت؛ بررسی بصری زنده باید توسط کارفرما در مرورگر شخصی انجام شود (تمام بررسی‌های مرورگر قبلاً روی سرور محلی هم‌ارز با موفقیت انجام شده‌اند).
+   - **دریافت اعتبارنامه جدید مدیریت:** مالک سرور می‌تواند با دستور `sudo cat /etc/plusma-tribune/env` نام کاربری و رمز عبور اولیه تولیدشده را مشاهده و پس از اولین ورود در `/admin/` آن را تغییر دهد.
+   - **ارسال واقعی ایمیل خبرنامه (SMTP/ESP):** همچنان در وضعیت «در انتظار راه‌اندازی» است و تا زمان اتصال سرویس ایمیل عملیاتی نیست.

@@ -107,3 +107,19 @@ sudo systemctl start plusma-tribune
   sudo nginx -t && sudo systemctl reload nginx
   ```
 - **موارد باز بدون تغییر:** کامیت محلی `d63b221` (`fix/p0-audit-remediation`) در `origin` موجود نیست و ارسال واقعی ایمیل خبرنامه تا اتصال SMTP/ESP همچنان در وضعیت «در انتظار راه‌اندازی» ثبت شده است.
+
+---
+
+## ۴. نتایج Preflight تکمیلی (Run `52022659500`) و تکمیل نهایی آمادگی استقرار
+
+### الف) یافته‌های واقعی سرور از Run `52022659500`
+- **دسترسی `sudo`:** `SUDO_NOPASSWD=YES` (**PASS**)
+- **Node.js 22:** `v22.23.3` در `/usr/local/bin/node` (**PASS**)
+- **فضای دیسک:** `44M` مصرف فعلی `/var/www/plusma-tribune` و `2.5GB` فضای آزاد روی `/` (**PASS**)
+- **وب‌سرور / Reverse Proxy:** `NGINX_MISSING` و `CADDY_MISSING` روی هاست؛ باینری `/usr/bin/docker` نصب و پورت‌های `:80` و `:443` در حال شنود هستند (بدون `sudo` دسترسی به `docker.sock` مسدود بود). لذا **احتمال قوی Reverse Proxy داخل کانتینر Docker اجرا می‌شود** (`sudo docker ps` و `NetworkMode` در Preflight جدید شاخه `fix/final-deploy-hardening` اضافه شد).
+
+### ب) اصلاحات نهایی تکمیل‌شده در شاخه `fix/final-deploy-hardening`
+1. **تداخل‌زدایی مقالات استاتیک و CMS ([server/server.mjs](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/server/server.mjs)):** مقالات منتشرشده در CMS که `body_html` غیرخالی دارند بر فایل استاتیک دیسک اولویت دارند و مقالات دست‌نخورده همچنان از HTML استاتیک سرو می‌شوند.
+2. **انتقال کنترل‌های حیاتی به پیش از اولین تغییر و پشتیبانی Docker Proxy ([.github/workflows/ci.yml](file:///home/antigravity/khoshkholghh-rgb/plusma-tribune/.github/workflows/ci.yml)):** بررسی `Node v22`، `sudo -n`، مجوز نوشتن `rsync`، فضای دیسک `>= 500MB`، آزاد بودن پورت `3080` و احراز Proxy فعال (هاست یا کانتینر Docker) پیش از هرگونه تغییر روی سرور.
+3. **Smoke Test روی دامنه عمومی و Rollback خودکار:** بررسی کامل `https://tribune.plusmaco.ir` (`/`, `/majalle/`, `/admin/`, `/api/health`, `/sitemap.xml`, `404`, `/fonts/Estedad-VF.woff2`) به همراه گام `if: failure()` برای بازگردانی خودکار `web/` و تنظیمات وب‌سرور در صورت شکست استقرار.
+4. **تحویل امن اعتبارنامه جدید مدیریت:** رمز اولیه تصادفی مستقیماً در `/etc/plusma-tribune/env` (`0640 root:www-data`) بدون چاپ در لاگ CI ذخیره می‌شود و مالک پس از استقرار با `sudo cat /etc/plusma-tribune/env` آن را دریافت می‌کند. اعتبارنامه قدیمی از کد حذف شده و در احراز هویت `scrypt` سرور پذیرفته نمی‌شود.

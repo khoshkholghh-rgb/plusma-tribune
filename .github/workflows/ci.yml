@@ -64,7 +64,7 @@ jobs:
           printf '%s\n' "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/plusma_deploy_key
           printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/plusma_deploy_key ~/.ssh/known_hosts
-      - name: Read-only comprehensive server preflight audit
+      - name: Read-only comprehensive server preflight audit (including Dockerized proxy)
         shell: bash
         run: |
           SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
@@ -75,19 +75,28 @@ jobs:
           uname -a
           df -h / /var
           du -sh /var/www/plusma-tribune 2>&1 || true
-          echo "=== SUDO CHECK (NON-DESTRUCTIVE) ==="
+          echo "=== SUDO & RSYNC WRITE CHECK ==="
           sudo -n true 2>/dev/null && echo "SUDO_NOPASSWD=YES" || echo "SUDO_NOPASSWD=NO"
-          echo "=== NODE ==="
-          command -v node && node -v || echo "NODE_MISSING"
-          echo "=== WEBSERVER / REVERSE PROXY ==="
-          command -v nginx && nginx -v 2>&1 || echo "NGINX_MISSING"
-          command -v caddy && caddy version 2>&1 || echo "CADDY_MISSING"
-          command -v docker && docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}' 2>&1 || echo "DOCKER_NOT_AVAILABLE"
-          ss -tlnp 2>/dev/null | grep -E ':80 |:443 ' || true
-          grep -rn "tribune\.plusmaco\.ir" /etc/nginx/ /etc/caddy/ 2>/dev/null || echo "NO_TRIBUNE_VHOST_IN_ETC"
-          echo "=== SYSTEMD ==="
+          test -w /var/www/plusma-tribune/web && echo "WEB_WRITABLE=YES" || echo "WEB_WRITABLE=NO"
+          echo "=== NODE & PORT 3080 ==="
+          /usr/local/bin/node -v 2>&1 || echo "NODE_MISSING"
+          sudo ss -tlnp 2>/dev/null | grep -E ':80 |:443 |:3080 ' || true
+          echo "=== ACTIVE WEBSERVER / DOCKER CONTAINERS ==="
+          command -v nginx && nginx -v 2>&1 || echo "HOST_NGINX=NONE"
+          command -v caddy && caddy version 2>&1 || echo "HOST_CADDY=NONE"
+          if command -v docker >/dev/null 2>&1; then
+            sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}' 2>&1 || true
+            for c in $(sudo docker ps -q 2>/dev/null); do
+              NAME=$(sudo docker inspect -f '{{.Name}}' "$c" | tr -d '/')
+              NET=$(sudo docker inspect -f '{{.HostConfig.NetworkMode}}' "$c")
+              MOUNTS=$(sudo docker inspect -f '{{range .Mounts}}{{.Source}}->{{.Destination}} {{end}}' "$c")
+              echo "CONTAINER=$NAME NET=$NET MOUNTS=$MOUNTS"
+            done
+          fi
+          echo "=== TRIBUNE VHOST DISCOVERY ==="
+          sudo grep -rn "tribune\.plusmaco\.ir" /etc/ /opt/ /srv/ /root/ 2>/dev/null | head -n 30 || echo "NO_TRIBUNE_VHOST_FOUND"
+          echo "=== SYSTEMD & PATHS ==="
           systemctl status plusma-tribune --no-pager 2>&1 || echo "SERVICE_NOT_INSTALLED"
-          echo "=== PATHS & PERMISSIONS ==="
           ls -ld /var/www/plusma-tribune /var/www/plusma-tribune/web /var/www/plusma-tribune/web/uploads /var/lib/plusma-tribune /etc/plusma-tribune 2>&1 || true
           test -f /etc/plusma-tribune/env && echo "ENV_FILE=EXISTS" || echo "ENV_FILE=MISSING"
           test -f /var/lib/plusma-tribune/tribune.db && echo "DB_FILE=EXISTS" || echo "DB_FILE=MISSING"
@@ -116,7 +125,8 @@ jobs:
           printf '%s\n' "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/plusma_deploy_key
           printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/plusma_deploy_key ~/.ssh/known_hosts
-      - name: Fail-fast preflight, backup, and safe sync
+
+      - name: Pre-mutation critical checks (fail-fast before any server change)
         shell: bash
         run: |
           SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
@@ -124,15 +134,34 @@ jobs:
           $SSH_CMD "$TARGET" 'bash -s' << 'EOF'
           set -euo pipefail
           export PATH="$PATH:/usr/local/bin:/usr/sbin:/sbin"
-          /usr/local/bin/node -v | grep -q '^v22\.' || { echo "FATAL: Node 22 missing at /usr/local/bin/node"; exit 1; }
-          sudo -n true || { echo "FATAL: Passwordless sudo required for controlled deploy"; exit 1; }
+          /usr/local/bin/node -v | grep -q '^v22\.' || { echo "FATAL: Node 22 missing"; exit 1; }
+          sudo -n true || { echo "FATAL: Passwordless sudo required"; exit 1; }
+          test -w /var/www/plusma-tribune/web || { echo "FATAL: /var/www/plusma-tribune/web not writable for rsync"; exit 1; }
           AVAIL_MB=$(df -BM --output=avail / | tail -1 | tr -dc '0-9')
           [ "$AVAIL_MB" -ge 500 ] || { echo "FATAL: Less than 500MB free disk ($AVAIL_MB MB)"; exit 1; }
+          if sudo ss -tlnp | grep -q ':3080 '; then
+            systemctl is-active --quiet plusma-tribune || { echo "FATAL: Port 3080 occupied by another process"; exit 1; }
+          fi
+          PROXY_FOUND=0
+          if command -v nginx >/dev/null 2>&1 && systemctl is-active --quiet nginx; then PROXY_FOUND=1; fi
+          if command -v caddy >/dev/null 2>&1 && systemctl is-active --quiet caddy; then PROXY_FOUND=1; fi
+          if command -v docker >/dev/null 2>&1 && sudo docker ps --format '{{.Ports}}' | grep -qE '(:80->|:443->|80/tcp|443/tcp)'; then PROXY_FOUND=1; fi
+          [ "$PROXY_FOUND" -eq 1 ] || { echo "FATAL: No active reverse proxy (host or Docker) detected on :80/:443"; exit 1; }
+          EOF
 
+      - name: Pre-deploy recoverable backup and safe sync
+        shell: bash
+        run: |
+          SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
+          TARGET="${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          $SSH_CMD "$TARGET" 'bash -s' << 'EOF'
+          set -euo pipefail
           sudo install -d -m 0750 -o www-data -g www-data /var/lib/plusma-tribune /var/lib/plusma-tribune/backups /var/www/plusma-tribune/web/uploads
           sudo install -d -m 0750 -o root -g www-data /etc/plusma-tribune /var/backups/plusma-tribune
+          STAMP="$(date +%F-%H%M%S)"
+          echo "$STAMP" | sudo tee /var/backups/plusma-tribune/LATEST_STAMP >/dev/null
           if [ -d /var/www/plusma-tribune/web ]; then
-            sudo tar -czf "/var/backups/plusma-tribune/predeploy-web-$(date +%F-%H%M).tar.gz" -C /var/www/plusma-tribune web
+            sudo tar -czf "/var/backups/plusma-tribune/predeploy-web-${STAMP}.tar.gz" -C /var/www/plusma-tribune web
           fi
           if [ -f /var/lib/plusma-tribune/tribune.db ]; then
             cd /var/www/plusma-tribune && sudo -u www-data TRIBUNE_DB_PATH=/var/lib/plusma-tribune/tribune.db /usr/local/bin/node server/backup.mjs
@@ -154,7 +183,8 @@ jobs:
           rsync -az --delete -e "$SSH_CMD" server/ "$TARGET:/var/www/plusma-tribune/server/"
           rsync -az --delete -e "$SSH_CMD" deploy/ "$TARGET:/var/www/plusma-tribune/deploy/"
           rsync -az -e "$SSH_CMD" package.json "$TARGET:/var/www/plusma-tribune/package.json"
-      - name: Install systemd, configure reverse proxy, validate & smoke-test
+
+      - name: Start systemd service, configure active reverse proxy & smoke test
         shell: bash
         run: |
           SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
@@ -167,25 +197,57 @@ jobs:
           sudo systemctl enable plusma-tribune
           sudo systemctl restart plusma-tribune
 
-          if command -v nginx >/dev/null 2>&1; then
-            if [ -f /etc/nginx/sites-available/tribune.plusmaco.ir ]; then
-              sudo cp /etc/nginx/sites-available/tribune.plusmaco.ir "/var/backups/plusma-tribune/nginx-tribune-$(date +%F-%H%M).conf"
-            fi
-            sudo cp /var/www/plusma-tribune/deploy/nginx/tribune.plusmaco.ir.conf.template /etc/nginx/sites-available/tribune.plusmaco.ir
-            sudo ln -sf /etc/nginx/sites-available/tribune.plusmaco.ir /etc/nginx/sites-enabled/tribune.plusmaco.ir
-            sudo nginx -t
-            sudo systemctl reload nginx
-          elif command -v caddy >/dev/null 2>&1; then
-            sudo caddy validate --config /etc/caddy/Caddyfile
-            sudo systemctl reload caddy
+          # Validate active reverse proxy (host or Dockerized) without touching other Plusma domains
+          if command -v nginx >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
+            sudo nginx -t && sudo systemctl reload nginx
+          elif command -v caddy >/dev/null 2>&1 && systemctl is-active --quiet caddy; then
+            sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
           else
-            echo "FATAL: Neither nginx nor caddy found on host; manual reverse proxy setup required."
-            exit 1
+            PROXY_CTR=$(sudo docker ps --format '{{.Names}} {{.Ports}}' | awk '/:80->|:443->|80\/tcp|443\/tcp/ {print $1; exit}')
+            test -n "$PROXY_CTR" || { echo "FATAL: No active proxy container found"; exit 1; }
+            if sudo docker exec "$PROXY_CTR" sh -c 'command -v nginx >/dev/null 2>&1'; then
+              sudo docker exec "$PROXY_CTR" nginx -t
+              sudo docker exec "$PROXY_CTR" nginx -s reload
+            elif sudo docker exec "$PROXY_CTR" sh -c 'command -v caddy >/dev/null 2>&1'; then
+              sudo docker exec "$PROXY_CTR" caddy reload --config /etc/caddy/Caddyfile
+            else
+              echo "FATAL: Unsupported proxy container $PROXY_CTR"
+              exit 1
+            fi
           fi
 
           sleep 2
+          # Local Backend Smoke Test
           curl -fsS http://127.0.0.1:3080/api/health
           curl -fsS http://127.0.0.1:3080/sitemap.xml | grep -q 'tribune.plusmaco.ir'
-          STATUS_404=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3080/non-existent-404-check)
-          test "$STATUS_404" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3080/non-existent-404-check)" = "404"
+
+          # Public HTTPS Smoke Test on https://tribune.plusmaco.ir
+          curl -fsS https://tribune.plusmaco.ir/ >/dev/null
+          curl -fsS https://tribune.plusmaco.ir/majalle/ >/dev/null
+          curl -fsS https://tribune.plusmaco.ir/admin/ >/dev/null
+          curl -fsS https://tribune.plusmaco.ir/fonts/Estedad-VF.woff2 >/dev/null
+          curl -fsS https://tribune.plusmaco.ir/api/health
+          curl -fsS https://tribune.plusmaco.ir/sitemap.xml | grep -q 'tribune.plusmaco.ir'
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://tribune.plusmaco.ir/non-existent-404-check)" = "404"
+          EOF
+
+      - name: Auto-rollback on deploy or smoke-test failure
+        if: failure()
+        shell: bash
+        run: |
+          SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
+          TARGET="${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          $SSH_CMD "$TARGET" 'bash -s' << 'EOF'
+          set -e
+          echo "=== EXECUTING AUTOMATIC ROLLBACK ==="
+          sudo systemctl stop plusma-tribune || true
+          STAMP=$(sudo cat /var/backups/plusma-tribune/LATEST_STAMP 2>/dev/null || true)
+          if [ -n "$STAMP" ] && [ -f "/var/backups/plusma-tribune/predeploy-web-${STAMP}.tar.gz" ]; then
+            sudo tar -xzf "/var/backups/plusma-tribune/predeploy-web-${STAMP}.tar.gz" -C /var/www/plusma-tribune
+          fi
+          if command -v nginx >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
+            sudo nginx -t && sudo systemctl reload nginx || true
+          fi
+          echo "=== ROLLBACK COMPLETE ==="
           EOF

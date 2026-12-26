@@ -323,25 +323,31 @@
         </div>
         <div id="adm-leads-list" class="adm-list"></div>
       </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><h2>اعضای خبرنامه هفتگی تریبون</h2></div>
+        <div id="adm-newsletter-list" class="adm-list"></div>
+      </div>
     </section>
 
     <section id="p-admins" class="adm-panel" hidden>
       <div class="adm-card">
-        <div class="adm-card-h"><h2>افزودن مدیر جدید</h2></div>
+        <div class="adm-card-h"><h2>افزودن مدیر یا عضو تحریریه</h2></div>
         <div class="adm-grid2">
           <div class="adm-field"><label for="new-adm-user">نام کاربری</label><input id="new-adm-user" type="text" dir="ltr" placeholder="مثلا: sara"></div>
           <div class="adm-field"><label for="new-adm-name">نام نمایشی</label><input id="new-adm-name" type="text" placeholder="نام و نام خانوادگی"></div>
-          <div class="adm-field"><label for="new-adm-pass">رمز عبور</label><input id="new-adm-pass" type="password" dir="ltr" placeholder="حداقل ۶ نویسه"></div>
+          <div class="adm-field"><label for="new-adm-pass">رمز عبور</label><input id="new-adm-pass" type="password" dir="ltr" placeholder="حداقل ۸ نویسه"></div>
           <div class="adm-field">
-            <label for="new-adm-role">سطح دسترسی</label>
+            <label for="new-adm-role">نقش و سطح دسترسی (RBAC)</label>
             <select id="new-adm-role">
-              <option value="site">مدیر اختصاصی همین سایت</option>
-              <option value="super">مدیر کل اکوسیستم (همه سایت ها)</option>
+              <option value="author">نویسنده (Author)</option>
+              <option value="reviewer">بازبین علمی (Reviewer)</option>
+              <option value="editor_in_chief">سردبیر (Editor in Chief)</option>
+              <option value="super_admin">مدیر کل (Super Admin)</option>
             </select>
           </div>
         </div>
         <div class="adm-top-actions">
-          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-admin">+ افزودن مدیر جدید</button>
+          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-admin">+ افزودن کاربر جدید</button>
         </div>
       </div>
 
@@ -357,7 +363,7 @@
       </div>
 
       <div class="adm-card">
-        <div class="adm-card-h"><h2>فهرست مدیران مجاز این سایت</h2></div>
+        <div class="adm-card-h"><h2>فهرست کاربران و نقش های تحریریه</h2></div>
         <div id="adm-admins-list" class="adm-list"></div>
       </div>
     </section>
@@ -376,13 +382,14 @@
 
       <div class="adm-card">
         <div class="adm-card-h">
-          <h2>خروجی ساختاریافته JSON و پشتیبان گیری</h2>
+          <h2>پشتیبان گیری پایگاه داده و خروجی JSON</h2>
           <div class="adm-top-actions">
+            <button type="button" class="adm-btn adm-btn-sm" id="adm-run-backup">پشتیبان گیری فوری سرور (SQLite)</button>
             <button type="button" class="adm-btn adm-btn-sm" id="adm-copy-json">کپی JSON</button>
             <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" id="adm-download-json">دانلود فایل تنظیمات</button>
           </div>
         </div>
-        <p>تمام تغییرات شما هم روی پیش نمایش زنده همین مرورگر ذخیره می شود و هم به صورت فایل JSON آماده ثبت در مخزن یا ارسال به سرور است .</p>
+        <p>تنظیمات، مقالات، درخواست ها و خبرنامه در پایگاه داده سرور (SQLite) ذخیره و با یک کلیک پشتیبان گیری می شوند.</p>
         <textarea id="adm-json-out" class="adm-json" readonly aria-label="خروجی JSON"></textarea>
       </div>
     </section>

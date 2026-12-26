@@ -1,0 +1,241 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { initDatabase } from '../server/db.mjs';
+import { createAppServer } from '../server/server.mjs';
+import { runBackup } from '../server/backup.mjs';
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tribune-test-'));
+const dbFile = path.join(tmpDir, 'test.db');
+process.env.ADMIN_SEED_USER = 'test_super';
+process.env.ADMIN_SEED_PASS = 'SuperPass#2026!';
+let db = initDatabase(dbFile);
+let server = createAppServer(db);
+let baseUrl = '';
+const uploadedFilesToClean = [];
+
+test.before(async () => {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  db.close();
+  for (const f of uploadedFilesToClean) {
+    if (fs.existsSync(f)) fs.unlinkSync(f);
+  }
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+async function loginAs(username, password) {
+  const res = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json();
+  const cookie = res.headers.get('set-cookie')?.split(';')[0] || '';
+  return { status: res.status, data, cookie };
+}
+
+test('health & security headers on HTML', async () => {
+  const h = await fetch(`${baseUrl}/api/health`);
+  assert.equal(h.status, 200);
+  const hj = await h.json();
+  assert.equal(hj.ok, true);
+  assert.ok(hj.counts.issues >= 8);
+
+  const page = await fetch(`${baseUrl}/`);
+  assert.equal(page.status, 200);
+  assert.ok(page.headers.get('content-security-policy')?.includes("script-src 'self'"));
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('x-frame-options'), 'SAMEORIGIN');
+});
+
+test('unauthenticated admin endpoints are rejected with 401', async () => {
+  const r = await fetch(`${baseUrl}/api/admin/articles`);
+  assert.equal(r.status, 401);
+});
+
+test('all 4 RBAC roles, full article lifecycle, public publish, sitemap, and version restore', async () => {
+  const admin = await loginAs('test_super', 'SuperPass#2026!');
+  assert.equal(admin.status, 200);
+
+  // Create editor_in_chief, reviewer, author
+  for (const [u, n, p, r] of [
+    ['editor1', 'سردبیر نمونه', 'EditorPass#123', 'editor_in_chief'],
+    ['rev1', 'بازبین نمونه', 'ReviewerPass#123', 'reviewer'],
+    ['writer1', 'نویسنده نمونه', 'WriterPass#123', 'author']
+  ]) {
+    const mk = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+      body: JSON.stringify({ username: u, name: n, password: p, role: r })
+    });
+    assert.equal(mk.status, 201);
+  }
+
+  const author = await loginAs('writer1', 'WriterPass#123');
+  const reviewer = await loginAs('rev1', 'ReviewerPass#123');
+  const editor = await loginAs('editor1', 'EditorPass#123');
+
+  // Role restriction checks
+  assert.equal((await fetch(`${baseUrl}/api/admin/users`, { headers: { Cookie: author.cookie } })).status, 403);
+  assert.equal((await fetch(`${baseUrl}/api/admin/users`, { headers: { Cookie: editor.cookie } })).status, 403);
+  assert.equal((await fetch(`${baseUrl}/api/admin/backup`, { method: 'POST', headers: { Cookie: editor.cookie, 'X-CSRF-Token': editor.data.csrfToken } })).status, 403);
+
+  // Author creates v1 draft, edits to v2, submits to in_review
+  const mkArt = await fetch(`${baseUrl}/api/admin/articles`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: author.cookie, 'X-CSRF-Token': author.data.csrfToken },
+    body: JSON.stringify({ slug: '/majalle/test-workflow/', title: 'عنوان نسخه اول', summary: 'خلاصه اولیه', body_html: '<p>متن نسخه اول</p>' })
+  });
+  assert.equal(mkArt.status, 201);
+  const { id: artId } = await mkArt.json();
+
+  const editV2 = await fetch(`${baseUrl}/api/admin/articles/${artId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: author.cookie, 'X-CSRF-Token': author.data.csrfToken },
+    body: JSON.stringify({ title: 'عنوان نسخه دوم', note: 'ویرایش دوم' })
+  });
+  assert.equal(editV2.status, 200);
+
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${artId}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: author.cookie, 'X-CSRF-Token': author.data.csrfToken },
+    body: JSON.stringify({ status: 'in_review' })
+  })).status, 200);
+
+  // Reviewer approves, cannot publish
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${artId}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: reviewer.cookie, 'X-CSRF-Token': reviewer.data.csrfToken },
+    body: JSON.stringify({ status: 'approved' })
+  })).status, 200);
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${artId}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: reviewer.cookie, 'X-CSRF-Token': reviewer.data.csrfToken },
+    body: JSON.stringify({ status: 'published' })
+  })).status, 403);
+
+  // Editor-in-chief publishes
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${artId}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: editor.cookie, 'X-CSRF-Token': editor.data.csrfToken },
+    body: JSON.stringify({ status: 'published' })
+  })).status, 200);
+
+  // Public site serves published CMS article + sitemap.xml includes it
+  const pubPage = await fetch(`${baseUrl}/majalle/test-workflow/`);
+  assert.equal(pubPage.status, 200);
+  assert.ok((await pubPage.text()).includes('عنوان نسخه دوم'));
+
+  const sitemap = await fetch(`${baseUrl}/sitemap.xml`);
+  assert.equal(sitemap.status, 200);
+  assert.ok((await sitemap.text()).includes('https://tribune.plusmaco.ir/majalle/test-workflow/'));
+
+  // Restore previous version (v1)
+  const revs = await (await fetch(`${baseUrl}/api/admin/articles/${artId}/revisions`, { headers: { Cookie: editor.cookie } })).json();
+  const v1Rev = revs.revisions.find((r) => r.version === 1);
+  assert.ok(v1Rev);
+  const restRes = await fetch(`${baseUrl}/api/admin/articles/${artId}/restore/${v1Rev.id}`, {
+    method: 'POST',
+    headers: { Cookie: editor.cookie, 'X-CSRF-Token': editor.data.csrfToken }
+  });
+  assert.equal(restRes.status, 200);
+  const restJson = await restRes.json();
+  assert.equal(restJson.restoredFromVersion, 1);
+
+  const pubPageAfterRestore = await (await fetch(`${baseUrl}/majalle/test-workflow/`)).text();
+  assert.ok(pubPageAfterRestore.includes('عنوان نسخه اول'));
+});
+
+test('media upload, public forms, request inbox, newsletter subscribe & unsubscribe', async () => {
+  const admin = await loginAs('test_super', 'SuperPass#2026!');
+
+  // 1x1 PNG upload
+  const png1x1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const upRes = await fetch(`${baseUrl}/api/admin/media`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+    body: JSON.stringify({ title: 'تست تصویر', kind: 'image', dataUrl: png1x1 })
+  });
+  assert.equal(upRes.status, 201);
+  const upJson = await upRes.json();
+  assert.ok(upJson.url.startsWith('/uploads/'));
+  uploadedFilesToClean.push(path.join(process.cwd(), 'web', upJson.url));
+
+  const servedImg = await fetch(`${baseUrl}${upJson.url}`);
+  assert.equal(servedImg.status, 200);
+
+  // Public forms -> Admin requests inbox -> Update status
+  const qRes = await fetch(`${baseUrl}/api/public/questions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'مهندس رضایی', email: 'rezaei@example.com', axis: 'contracts-law', question: 'نحوه محاسبه جریمه تاخیر در مشارکت چیست؟' })
+  });
+  assert.equal(qRes.status, 201);
+  const { id: qId } = await qRes.json();
+
+  const bRes = await fetch(`${baseUrl}/api/public/brand-collab`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'سارا احمدی', organization: 'فولاد نمونه', phone: '09120000000', collabType: 'رپورتاژ تخصصی', message: 'درخواست معرفی خط تولید میلگرد' })
+  });
+  assert.equal(bRes.status, 201);
+
+  const reqList = await (await fetch(`${baseUrl}/api/admin/requests`, { headers: { Cookie: admin.cookie } })).json();
+  assert.ok(reqList.items.length >= 2);
+  assert.equal((await fetch(`${baseUrl}/api/admin/requests/${qId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+    body: JSON.stringify({ status: 'answered', admin_note: 'پاسخ ثبت شد' })
+  })).status, 200);
+
+  // Newsletter subscribe + admin list + unsubscribe
+  assert.equal((await fetch(`${baseUrl}/api/public/newsletter/subscribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'reader@example.com', name: 'خواننده', roleTag: 'سازنده' })
+  })).status, 201);
+
+  const nlList = await (await fetch(`${baseUrl}/api/admin/newsletter`, { headers: { Cookie: admin.cookie } })).json();
+  assert.ok(nlList.items.some((x) => x.email === 'reader@example.com' && x.status === 'active'));
+
+  const tokenRow = db.prepare("SELECT unsubscribe_token FROM newsletter_subscribers WHERE email = 'reader@example.com'").get();
+  const unsub = await fetch(`${baseUrl}/api/public/newsletter/unsubscribe?token=${encodeURIComponent(tokenRow.unsubscribe_token)}`);
+  assert.equal(unsub.status, 200);
+  const afterUnsub = db.prepare("SELECT status FROM newsletter_subscribers WHERE email = 'reader@example.com'").get();
+  assert.equal(afterUnsub.status, 'unsubscribed');
+});
+
+test('persistence across server restart and real SQLite backup/restore verification', async () => {
+  const backupDir = path.join(tmpDir, 'backups');
+  const bkp = runBackup(db, backupDir);
+  assert.ok(bkp.size > 0);
+
+  // Restart server & DB
+  await new Promise((resolve) => server.close(resolve));
+  db.close();
+
+  db = initDatabase(dbFile);
+  server = createAppServer(db);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const issuesAfterRestart = await (await fetch(`${baseUrl}/api/public/issues`)).json();
+  assert.ok(issuesAfterRestart.items.length >= 8);
+
+  // Real restore check from backup .db
+  const restoredDbPath = path.join(tmpDir, 'restored.db');
+  fs.copyFileSync(bkp.path, restoredDbPath);
+  const rdb = new DatabaseSync(restoredDbPath);
+  const integrity = rdb.prepare('PRAGMA integrity_check').get();
+  assert.equal(integrity.integrity_check, 'ok');
+  assert.ok(rdb.prepare('SELECT COUNT(*) AS c FROM articles').get().c >= 6);
+  rdb.close();
+});

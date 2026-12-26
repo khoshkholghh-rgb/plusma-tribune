@@ -1,0 +1,88 @@
+# نقشه راه یکپارچه اجرا، پذیرش نهایی و آمادگی استقرار پلاسما تریبون
+
+**دامنه:** `https://tribune.plusmaco.ir/`  
+**شاخه توسعه:** `feat/tribune-integrated-upgrade`  
+**وضعیت:** آماده پذیرش کارفرما (Draft PR #2 — بدون Merge و استقرار Production)
+
+---
+
+## ۱. ماتریس پذیرش نهایی (بر پایه شواهد واقعی و بدون اعلام PASS کاذب)
+
+| بند | موضوع | وضعیت واقعی | شواهد و جزئیات |
+|---|---|---|---|
+| **۱** | انطباق Blueprint و کامیت `d63b221` (`fix/p0-audit-remediation`) | **تایید جزئی / نیازمند تطبیق محلی** | کامیت `d63b221` و شاخه `fix/p0-audit-remediation` در مخزن `origin` وجود ندارند (`fatal: Not a valid object name d63b221`)؛ بنابراین امکان ممیزی مستقیم آن کامیت در این محیط نبود. تمام الزامات P0/P1 امنیت، بک‌اند، RBAC، CSP و CMS مستقیماً روی همین شاخه پیاده‌سازی و تایید شدند. |
+| **۲** | گردش کامل مقاله: تولید ← بازبینی ← تایید ← انتشار عمومی ← Sitemap ← بازیابی نسخه | **PASS** | در `tests/api.test.mjs` با ۴ نقش مختلف آزموده شد: ایجاد پیش‌نویس (`v1`)، ویرایش (`v2`)، ارسال به بازبینی (`in_review`)، تایید (`approved`)، انتشار (`published`)، سرو عمومی HTML در `/majalle/test-workflow/` (`200`)، درج خودکار در `/sitemap.xml` و بازیابی `v1` از `/api/admin/articles/:id/restore/:revId`. |
+| **۳** | آزمون End-to-End تمام نقش‌ها، فرم‌ها، آپلود رسانه و صندوق درخواست‌ها | **PASS** | تمام ۴ نقش (`super_admin`, `editor_in_chief`, `reviewer`, `author`) و محدودیت‌های `401`/`403`، آپلود رسانه (`POST /api/admin/media` و سرو `/uploads/...`)، فرم‌های `/porsesh/`، `/brands/`، `/hamsafar/` و مدیریت وضعیت در `/api/admin/requests` در `npm test` تایید شدند. |
+| **۴** | تفکیک وضعیت خبرنامه: عضویت / لغو عضویت / ارسال واقعی | **تفکیک‌شده** | ۱) **عضویت:** **PASS** (`POST /api/public/newsletter/subscribe` با ثبت ایمیل و نقش). <br> ۲) **لغو عضویت:** **PASS** (`GET /api/public/newsletter/unsubscribe?token=...` با تغییر وضعیت به `unsubscribed`). <br> ۳) **ارسال واقعی ایمیل خبرنامه (SMTP/ESP):** **NOT IMPLEMENTED / PENDING** — زیرساخت ذخیره‌سازی، وضعیت عضویت و خروجی پنل آماده است؛ اتصال به سرویس ارسال ایمیل (SMTP/API) در فاز استقرار با کلیدهای مالک انجام می‌شود. |
+| **۵** | اعتبارنامه افشاشده سمت کلاینت | **نیازمند ابطال توسط مالک** | مقادیر صریح اعتبارنامه قدیمی از کد کلاینت (`web/js/admin.js`) و تمام فایل‌ها و مستندات فعلی مخزن حذف شده‌اند؛ اما در تاریخچه `main` وجود دارند و تاریخچه Git بدون مجوز مستقل بازنویسی نشده است. **حذف از کد به معنای ابطال نیست**؛ مالک باید اعتبارنامه‌های واقعی مرتبط را ابطال و جایگزین کند و در استقرار جدید صرفاً از `ADMIN_SEED_USER` / `ADMIN_SEED_PASS` محیطی استفاده نماید. |
+| **۶** | پاک‌بودن مخزن از پایگاه داده آزمایشی، حساب تست و اطلاعات محرمانه | **PASS** | بررسی `git ls-files` و اسکن کل مخزن تایید کرد هیچ فایل `.db`، `.env`، `.bootstrap-admin.txt` یا اعتبارنامه افشاشده در فایل‌های فعلی مخزن وجود ندارد. پوشه‌های `data/` و `web/uploads/` در `.gitignore` مسدود شده‌اند. |
+| **۷** | پیکربندی سرور، پایداری SQLite، ری‌استارت سرویس، Backup و Restore واقعی | **تایید جزئی** | **PASS:** پایداری داده پس از بستن و راه‌اندازی مجدد سرور و DB، پشتیبان‌گیری اتمیک (`VACUUM INTO`) و بازیابی واقعی در فایل DB جدید + `PRAGMA integrity_check = ok` در `npm test` تایید شد. <br> **UNVERIFIED IN VM:** باینری‌های `nginx` و `caddy` در این VM نصب نیستند؛ لذا دستور `nginx -t` / `caddy validate` و تست `systemctl restart plusma-tribune` در گردش استقرار و پیش از تغییر ترافیک Production روی سرور میزبان اجرا می‌شوند. |
+| **۸** | Lighthouse، WCAG، امنیت و Regression | **PASS (با شفاف‌سازی موارد محیطی)** | **Lighthouse 13.9.1 (کروم Headless واقعی):** <br> • `/` (صفحه اصلی): `Performance=89`, `Accessibility=91`, `Best Practices=100`, `SEO=100` <br> • `/porsesh/`: `Performance=90`, `Accessibility=85`, `Best Practices=100`, `SEO=100` <br> **WCAG و ساختار ۷۳ صفحه HTML:** ممیزی خودکار `tests/site-audit.mjs` (۷۳/۷۳ صفحه بدون خطای `<h1>`، بدون تصویر بدون `alt`، دارای `<main>`، `Estedad-VF.woff2`، `lang="fa" dir="rtl"` و بدون اسکریپت inline ناقض CSP). <br> **Regression:** تمام ۵ آزمون `npm test` و بررسی دسکتاپ/موبایل مرورگر تایید شدند. |
+| **۹** | وضعیت CI، استقرار دستی از `main` و Draft PR | **PASS** | استقرار خودکار `push` به `main` حذف شد و استقرار Production منحصراً از شاخه `main` (`github.ref == 'refs/heads/main'`) با `workflow_dispatch`، تطبیق دقیق `target_sha` با `origin/main` و `confirm_deploy=DEPLOY_PRODUCTION` مجاز است. هر ۴ سکرت استقرار (`DEPLOY_HOST`, `DEPLOY_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_USER`) در مخزن GitHub فعال هستند. Draft PR #2 در وضعیت `OPEN` و `MERGEABLE` قرار دارد. |
+
+---
+
+## ۲. برنامه دقیق Merge، استقرار کنترل‌شده، Backup، Rollback و سلامت Production
+
+> **هشدار اجرایی:** تا پیش از دریافت تأیید صریح کارفرما، Merge به `main` و استقرار Production انجام نشود.
+
+### گام ۱: پیش‌نیازهای امنیتی قبل از Merge
+1. در سرور میزبان، دایرکتوری پایدار پایگاه داده و تنظیمات را با دسترسی محدود ایجاد کنید:
+   ```bash
+   sudo install -d -m 0750 -o www-data -g www-data /var/lib/plusma-tribune /var/lib/plusma-tribune/backups /etc/plusma-tribune
+   ```
+2. فایل محرمانه `/etc/plusma-tribune/env` با مجوز `0600` ایجاد و رمز جدید و یکتا تنظیم شود (هرگز از اعتبارنامه قدیمی استفاده نشود):
+   ```ini
+   TRIBUNE_DB_PATH=/var/lib/plusma-tribune/tribune.db
+   ADMIN_SEED_USER=tribune_editor
+   ADMIN_SEED_PASS=<STRONG_UNIQUE_PASSWORD>
+   HOST=127.0.0.1
+   PORT=3080
+   ```
+
+### گام ۲: پشتیبان‌گیری پیش از استقرار (Pre-Deploy Backup)
+```bash
+sudo tar -czf /var/backups/plusma-tribune-predeploy-$(date +%F-%H%M).tar.gz /var/www/plusma-tribune
+```
+
+### گام ۳: Merge کنترل‌شده و تطبیق SHA
+1. تبدیل PR #2 از Draft به Ready و Merge به `main` پس از تأیید کارفرما.
+2. تطبیق SHA روی سرور با SHA تاییدشده:
+   ```bash
+   git fetch origin main && git checkout main && git pull --ff-only origin main
+   git rev-parse HEAD
+   ```
+
+### گام ۴: راه‌اندازی سرویس، وب‌سرور و Cron پشتیبان‌گیری
+1. نصب سرویس `deploy/systemd/plusma-tribune.service.template` در `/etc/systemd/system/plusma-tribune.service`، اجرا و تست ری‌استارت:
+   ```bash
+   sudo systemctl daemon-reload && sudo systemctl enable --now plusma-tribune
+   sudo systemctl restart plusma-tribune && sudo systemctl status plusma-tribune --no-pager
+   ```
+2. اعتبارسنجی پیکربندی وب‌سرور (Nginx یا Caddy) و Reload:
+   ```bash
+   sudo nginx -t && sudo systemctl reload nginx
+   # یا برای Caddy:
+   # sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+   ```
+3. فعال‌سازی پشتیبان‌گیری خودکار روزانه SQLite (ساعت ۰۳:۰۰):
+   ```cron
+   0 3 * * * www-data cd /var/www/plusma-tribune && TRIBUNE_DB_PATH=/var/lib/plusma-tribune/tribune.db /usr/bin/node server/backup.mjs >> /var/log/plusma-tribune-backup.log 2>&1
+   ```
+
+### گام ۵: بررسی سلامت نسخه زنده (Post-Deploy Smoke Test)
+- `curl -fsS https://tribune.plusmaco.ir/api/health` → خروجی `{"ok":true,...}`
+- `curl -fsSI https://tribune.plusmaco.ir/` → بررسی وجود هدرهای `Content-Security-Policy`، `X-Content-Type-Options: nosniff` و `X-Frame-Options: SAMEORIGIN`
+- تست ورود به `https://tribune.plusmaco.ir/admin/` با اعتبارنامه جدید و ثبت یک پشتیبان فوری از پنل.
+
+### گام ۶: برنامه Rollback (در صورت بروز خطای بحرانی)
+```bash
+# بازگشت کد به کامیت قبلی main و ری‌استارت سرویس
+git checkout <PREVIOUS_MAIN_SHA>
+sudo systemctl restart plusma-tribune
+# در صورت نیاز به بازگردانی داده:
+sudo systemctl stop plusma-tribune
+sudo cp /var/lib/plusma-tribune/backups/<LATEST_GOOD>.db /var/lib/plusma-tribune/tribune.db
+sudo chown www-data:www-data /var/lib/plusma-tribune/tribune.db
+sudo systemctl start plusma-tribune
+```

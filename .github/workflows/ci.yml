@@ -44,18 +44,20 @@ jobs:
 
   deploy:
     needs: validate
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY_PRODUCTION'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_deploy == 'DEPLOY_PRODUCTION'
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           ref: ${{ inputs.target_sha }}
-      - name: Verify approved SHA matches checkout
+      - name: Verify approved SHA is on main and matches checkout
         run: |
           ACTUAL_SHA="$(git rev-parse HEAD)"
           echo "Deploying SHA: $ACTUAL_SHA"
           test "$ACTUAL_SHA" = "${{ inputs.target_sha }}"
+          git merge-base --is-ancestor "$ACTUAL_SHA" origin/main
       - name: Configure SSH
         shell: bash
         run: |

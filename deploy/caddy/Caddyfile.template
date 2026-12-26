@@ -17,9 +17,20 @@ tribune.plusmaco.ir {
         reverse_proxy 127.0.0.1:3080
     }
 
+    handle /sitemap.xml {
+        reverse_proxy 127.0.0.1:3080
+    }
+
     handle {
         root * /var/www/plusma-tribune/web
-        try_files {path} {path}/ {path}/index.html =404
-        file_server
+        @static file {
+            try_files {path} {path}/ {path}/index.html
+        }
+        handle @static {
+            file_server
+        }
+        handle {
+            reverse_proxy 127.0.0.1:3080
+        }
     }
 }

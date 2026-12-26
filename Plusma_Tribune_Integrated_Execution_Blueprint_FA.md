@@ -86,3 +86,24 @@ sudo cp /var/lib/plusma-tribune/backups/<LATEST_GOOD>.db /var/lib/plusma-tribune
 sudo chown www-data:www-data /var/lib/plusma-tribune/tribune.db
 sudo systemctl start plusma-tribune
 ```
+
+---
+
+## ۳. تکمیل آمادگی زیرساخت و نتیجه Preflight روی سرور Production
+
+### الف) نتایج Preflight ثبت‌شده (Run `52019870218` روی `main` SHA `96b20193`)
+- **Node.js 22:** **PASS** — نسخه `v22.23.3` در مسیر `/usr/local/bin/node` (سرویس `deploy/systemd/plusma-tribune.service.template` به `/usr/local/bin/node` اصلاح شد).
+- **مسیر وب و فضای دیسک:** **PASS** — `/var/www/plusma-tribune/web` موجود است؛ حجم کل مخزن اجرایی (`web/` `44MB` + `server/` `76KB` + `deploy/` `28KB` ≈ `44.1MB`) و بکاپ پیش از استقرار + پایگاه داده حدود `60–100MB` است که در برابر **`2.5GB` فضای آزاد** پارتیشن `/` (`89%` مصرف از `23GB`) کاملاً کافی است (آستانه توقف خودکار استقرار زیر `500MB` نیز در Workflow اضافه شد).
+- **موارد نیازمند Preflight تکمیلی پس از Merge شاخه `fix/deploy-readiness-infra`:** بررسی `/usr/sbin/nginx`، `docker ps`، پورت‌های `80/443`، وضعیت `sudo -n true` و تنظیمات HTTPS/TLS دامنه `tribune.plusmaco.ir` (در `ci.yml` جدید به حالت `preflight` اضافه شده است تا بدون هیچ تغییری روی سرور گزارش شود).
+
+### ب) تضمین مسیریابی، امنیت و Rollback به نسخه ایستای قبلی
+- **مسیریابی کامل:** اضافه شدن `web/404.html`، پروکسی `/sitemap.xml`، `/api/`، `/uploads/` و fallback `@tribune_backend` در Nginx/Caddy تا مقالات منتشرشده از CMS، نقشه سایت پویا و خطای ۴۰۴ واقعی بدون تداخل با سایر سایت‌های اکوسیستم پلاسما کار کنند.
+- **توقف خودکار در خطا (Fail-Fast):** در `deploy` اگر `node v22`، `sudo -n`، حداقل `500MB` فضا، یا `nginx`/`caddy` احراز نشود یا `nginx -t` / `/api/health` / `404` شکست بخورد، استقرار فوراً متوقف می‌شود.
+- **بازگشت به نسخه ایستای قبلی (در صورت نیاز به Rollback کامل به `a64a6ce`):**
+  ```bash
+  sudo systemctl stop plusma-tribune
+  sudo tar -xzf /var/backups/plusma-tribune/predeploy-web-<STAMP>.tar.gz -C /var/www/plusma-tribune
+  sudo cp /var/backups/plusma-tribune/nginx-tribune-<STAMP>.conf /etc/nginx/sites-available/tribune.plusmaco.ir
+  sudo nginx -t && sudo systemctl reload nginx
+  ```
+- **موارد باز بدون تغییر:** کامیت محلی `d63b221` (`fix/p0-audit-remediation`) در `origin` موجود نیست و ارسال واقعی ایمیل خبرنامه تا اتصال SMTP/ESP همچنان در وضعیت «در انتظار راه‌اندازی» ثبت شده است.

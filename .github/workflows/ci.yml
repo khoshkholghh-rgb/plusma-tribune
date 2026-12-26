@@ -33,6 +33,7 @@ jobs:
       - name: Check required site and deploy templates
         run: |
           test -f web/index.html
+          test -f web/404.html
           test -f web/robots.txt
           test -f web/sitemap.xml
           test -f web/admin/index.html
@@ -41,6 +42,7 @@ jobs:
           test -f deploy/nginx/tribune.plusmaco.ir.conf.template
           test -f deploy/caddy/Caddyfile.template
           test -f deploy/systemd/plusma-tribune.service.template
+          grep -q "/usr/local/bin/node" deploy/systemd/plusma-tribune.service.template
           ! grep -rn "\xE2\x80\x8C" web/index.html
       - name: Secret and artifact hygiene scan
         run: |
@@ -62,20 +64,27 @@ jobs:
           printf '%s\n' "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/plusma_deploy_key
           printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/plusma_deploy_key ~/.ssh/known_hosts
-      - name: Read-only server preflight audit
+      - name: Read-only comprehensive server preflight audit
         shell: bash
         run: |
           SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
           TARGET="${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
           $SSH_CMD "$TARGET" 'bash -s' << 'EOF'
+          export PATH="$PATH:/usr/local/bin:/usr/sbin:/sbin"
           echo "=== OS & DISK ==="
           uname -a
           df -h / /var
+          du -sh /var/www/plusma-tribune 2>&1 || true
+          echo "=== SUDO CHECK (NON-DESTRUCTIVE) ==="
+          sudo -n true 2>/dev/null && echo "SUDO_NOPASSWD=YES" || echo "SUDO_NOPASSWD=NO"
           echo "=== NODE ==="
           command -v node && node -v || echo "NODE_MISSING"
-          echo "=== WEBSERVER ==="
-          command -v nginx && sudo nginx -t 2>&1 || echo "NGINX_NOT_FOUND_OR_FAILED"
-          command -v caddy && caddy version || echo "CADDY_NOT_FOUND"
+          echo "=== WEBSERVER / REVERSE PROXY ==="
+          command -v nginx && nginx -v 2>&1 || echo "NGINX_MISSING"
+          command -v caddy && caddy version 2>&1 || echo "CADDY_MISSING"
+          command -v docker && docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}' 2>&1 || echo "DOCKER_NOT_AVAILABLE"
+          ss -tlnp 2>/dev/null | grep -E ':80 |:443 ' || true
+          grep -rn "tribune\.plusmaco\.ir" /etc/nginx/ /etc/caddy/ 2>/dev/null || echo "NO_TRIBUNE_VHOST_IN_ETC"
           echo "=== SYSTEMD ==="
           systemctl status plusma-tribune --no-pager 2>&1 || echo "SERVICE_NOT_INSTALLED"
           echo "=== PATHS & PERMISSIONS ==="
@@ -107,20 +116,26 @@ jobs:
           printf '%s\n' "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/plusma_deploy_key
           printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/plusma_deploy_key ~/.ssh/known_hosts
-      - name: Pre-deploy backup and safe sync (first-time deploy safe, preserving uploads & SQLite)
+      - name: Fail-fast preflight, backup, and safe sync
         shell: bash
         run: |
           SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
           TARGET="${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
           $SSH_CMD "$TARGET" 'bash -s' << 'EOF'
-          set -e
+          set -euo pipefail
+          export PATH="$PATH:/usr/local/bin:/usr/sbin:/sbin"
+          /usr/local/bin/node -v | grep -q '^v22\.' || { echo "FATAL: Node 22 missing at /usr/local/bin/node"; exit 1; }
+          sudo -n true || { echo "FATAL: Passwordless sudo required for controlled deploy"; exit 1; }
+          AVAIL_MB=$(df -BM --output=avail / | tail -1 | tr -dc '0-9')
+          [ "$AVAIL_MB" -ge 500 ] || { echo "FATAL: Less than 500MB free disk ($AVAIL_MB MB)"; exit 1; }
+
           sudo install -d -m 0750 -o www-data -g www-data /var/lib/plusma-tribune /var/lib/plusma-tribune/backups /var/www/plusma-tribune/web/uploads
           sudo install -d -m 0750 -o root -g www-data /etc/plusma-tribune /var/backups/plusma-tribune
           if [ -d /var/www/plusma-tribune/web ]; then
             sudo tar -czf "/var/backups/plusma-tribune/predeploy-web-$(date +%F-%H%M).tar.gz" -C /var/www/plusma-tribune web
           fi
           if [ -f /var/lib/plusma-tribune/tribune.db ]; then
-            cd /var/www/plusma-tribune && sudo -u www-data TRIBUNE_DB_PATH=/var/lib/plusma-tribune/tribune.db node server/backup.mjs
+            cd /var/www/plusma-tribune && sudo -u www-data TRIBUNE_DB_PATH=/var/lib/plusma-tribune/tribune.db /usr/local/bin/node server/backup.mjs
           fi
           if [ ! -f /etc/plusma-tribune/env ]; then
             RAND_PASS="$(openssl rand -base64 18)"
@@ -139,24 +154,38 @@ jobs:
           rsync -az --delete -e "$SSH_CMD" server/ "$TARGET:/var/www/plusma-tribune/server/"
           rsync -az --delete -e "$SSH_CMD" deploy/ "$TARGET:/var/www/plusma-tribune/deploy/"
           rsync -az -e "$SSH_CMD" package.json "$TARGET:/var/www/plusma-tribune/package.json"
-      - name: Bootstrap systemd if missing, validate webserver, restart & health check
+      - name: Install systemd, configure reverse proxy, validate & smoke-test
         shell: bash
         run: |
           SSH_CMD="ssh -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts"
           TARGET="${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
           $SSH_CMD "$TARGET" 'bash -s' << 'EOF'
-          set -e
-          if [ ! -f /etc/systemd/system/plusma-tribune.service ]; then
-            sudo cp /var/www/plusma-tribune/deploy/systemd/plusma-tribune.service.template /etc/systemd/system/plusma-tribune.service
-            sudo systemctl daemon-reload
-            sudo systemctl enable plusma-tribune
-          fi
+          set -euo pipefail
+          export PATH="$PATH:/usr/local/bin:/usr/sbin:/sbin"
+          sudo cp /var/www/plusma-tribune/deploy/systemd/plusma-tribune.service.template /etc/systemd/system/plusma-tribune.service
+          sudo systemctl daemon-reload
+          sudo systemctl enable plusma-tribune
           sudo systemctl restart plusma-tribune
+
           if command -v nginx >/dev/null 2>&1; then
-            sudo nginx -t && sudo systemctl reload nginx
+            if [ -f /etc/nginx/sites-available/tribune.plusmaco.ir ]; then
+              sudo cp /etc/nginx/sites-available/tribune.plusmaco.ir "/var/backups/plusma-tribune/nginx-tribune-$(date +%F-%H%M).conf"
+            fi
+            sudo cp /var/www/plusma-tribune/deploy/nginx/tribune.plusmaco.ir.conf.template /etc/nginx/sites-available/tribune.plusmaco.ir
+            sudo ln -sf /etc/nginx/sites-available/tribune.plusmaco.ir /etc/nginx/sites-enabled/tribune.plusmaco.ir
+            sudo nginx -t
+            sudo systemctl reload nginx
           elif command -v caddy >/dev/null 2>&1; then
+            sudo caddy validate --config /etc/caddy/Caddyfile
             sudo systemctl reload caddy
+          else
+            echo "FATAL: Neither nginx nor caddy found on host; manual reverse proxy setup required."
+            exit 1
           fi
+
           sleep 2
           curl -fsS http://127.0.0.1:3080/api/health
+          curl -fsS http://127.0.0.1:3080/sitemap.xml | grep -q 'tribune.plusmaco.ir'
+          STATUS_404=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3080/non-existent-404-check)
+          test "$STATUS_404" = "404"
           EOF

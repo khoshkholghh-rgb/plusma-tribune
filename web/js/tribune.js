@@ -108,4 +108,77 @@
       if (seal) seal.classList.add("is-fallback");
     });
   });
+
+  // فرم های واقعی عمومی (پرسش و پاسخ، خبرنامه، همکاری برند)
+  document.querySelectorAll("form[data-trb-form]").forEach(function (form) {
+    var endpoint = form.getAttribute("data-trb-form");
+    var msgEl = form.querySelector(".trb-form-msg");
+    var btn = form.querySelector("button[type='submit']");
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (msgEl) { msgEl.hidden = true; msgEl.className = "trb-form-msg"; }
+      var payload = {};
+      new FormData(form).forEach(function (v, k) { payload[k] = String(v).trim(); });
+      if (btn) btn.disabled = true;
+      try {
+        var res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        var data = await res.json();
+        if (!res.ok) throw new Error(data.error || "خطا در ارسال فرم");
+        if (msgEl) {
+          msgEl.textContent = data.message || "اطلاعات با موفقیت ثبت شد.";
+          msgEl.classList.add("is-ok");
+          msgEl.hidden = false;
+        }
+        form.reset();
+      } catch (err) {
+        if (msgEl) {
+          msgEl.textContent = err.message || "ارسال با خطا روبه رو شد.";
+          msgEl.classList.add("is-err");
+          msgEl.hidden = false;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  });
+
+  // بانک مسائل و نگاشت به راهنماها در سالن پرسش و پاسخ
+  var ibWrap = document.getElementById("trb-issue-bank");
+  var ibSearch = document.getElementById("trb-issue-q");
+  if (ibWrap) {
+    var allIssues = [];
+    function renderIssues(items) {
+      if (!items.length) {
+        ibWrap.innerHTML = "<p class='trb-empty'>مسئله ای با این کلیدواژه یافت نشد.</p>";
+        return;
+      }
+      ibWrap.innerHTML = items.map(function (it) {
+        var link = it.mapped_article_slug
+          ? "<a class='trb-issue-link' href='" + it.mapped_article_slug + "'>مطالعه راهنما: " + (it.mapped_article_title || "مشاهده") + " ←</a>"
+          : "";
+        return "<article class='trb-issue-card'><small>" + it.salon + "</small><h3>" + it.title + "</h3><p>" + it.short_answer + "</p>" + link + "</article>";
+      }).join("");
+    }
+    fetch("/api/public/issues")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        allIssues = d.items || [];
+        renderIssues(allIssues);
+      })
+      .catch(function () {});
+
+    if (ibSearch) {
+      ibSearch.addEventListener("input", function () {
+        var nq = norm(ibSearch.value);
+        if (!nq) return renderIssues(allIssues);
+        renderIssues(allIssues.filter(function (it) {
+          return norm(it.title + " " + it.question + " " + it.short_answer + " " + it.tags).indexOf(nq) !== -1;
+        }));
+      });
+    }
+  }
 })();

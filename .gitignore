@@ -1,0 +1,5 @@
+data/
+web/uploads/
+.env
+*.log
+node_modules/

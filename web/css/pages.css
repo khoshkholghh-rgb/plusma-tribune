@@ -1742,3 +1742,36 @@ body.tcv2-page { background: #07101F; }
 
 .p-prose h2, .p-prose h3, .tj-st { scroll-margin-top: 148px; }
 
+/* فرم های واقعی (پرسش و پاسخ، خبرنامه، همکاری برند) و بانک مسائل */
+.trb-form { display: grid; gap: 12px; margin-top: 14px; }
+.trb-fg { display: flex; flex-direction: column; gap: 5px; }
+.trb-fg label { font-size: 13px; font-weight: 700; color: var(--text); }
+.trb-fg input, .trb-fg select, .trb-fg textarea, .trb-form-inline input, .trb-form-inline select, .trb-issue-search {
+  width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); font: inherit; font-size: 14px;
+}
+.trb-fg input:focus, .trb-fg select:focus, .trb-fg textarea:focus, .trb-issue-search:focus {
+  outline: 2px solid var(--trb, #D61F69); outline-offset: 1px;
+}
+.trb-form-inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.trb-form-inline input, .trb-form-inline select { flex: 1 1 170px; width: auto; }
+.trb-form-2col { grid-template-columns: repeat(2, 1fr); }
+.trb-form-2col .trb-fg.full { grid-column: 1 / -1; }
+.trb-brand-form-box { margin-top: 26px; padding: 24px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+.trb-brand-form-box h2 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+.trb-form-msg { margin: 4px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700; width: 100%; }
+.trb-form-msg.is-ok { background: rgba(23, 102, 90, .14); color: #14574D; }
+.trb-form-msg.is-err { background: rgba(220, 38, 38, .12); color: #991B1B; }
+
+.trb-issue-sec { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); }
+.trb-issue-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.trb-issue-head h2 { margin: 4px 0 0; font-size: clamp(20px, 2.6vw, 28px); }
+.trb-issue-search { max-width: 340px; }
+.trb-issue-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.trb-issue-card { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.trb-issue-card small { font-size: 12px; font-weight: 800; color: var(--trb, #17665A); }
+.trb-issue-card h3 { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.5; }
+.trb-issue-card p { margin: 0; font-size: 14px; line-height: 1.85; color: var(--muted); }
+.trb-issue-link { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 800; color: var(--trb, #D61F69); }
+@media (max-width: 760px) { .trb-form-2col, .trb-issue-grid { grid-template-columns: 1fr; } }
+

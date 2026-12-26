@@ -1,0 +1,15 @@
+{
+  "name": "plusma-tribune",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plusma Tribune (پلاسما تریبون) — Editorial Platform, CMS, RBAC & API",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "backup": "node server/backup.mjs",
+    "test": "node --test tests/api.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

@@ -143,6 +143,8 @@ jobs:
           set -euo pipefail
           sudo install -d -m 0750 -o www-data -g www-data /var/lib/plusma-tribune /var/lib/plusma-tribune/backups /var/www/plusma-tribune/web/uploads
           sudo install -d -m 0750 -o root -g www-data /etc/plusma-tribune /var/backups/plusma-tribune
+          sudo install -d -m 0755 -o "$USER" -g "$USER" /var/www/plusma-tribune/server /var/www/plusma-tribune/deploy
+          sudo touch /var/www/plusma-tribune/package.json && sudo chown "$USER":"$USER" /var/www/plusma-tribune/package.json
           STAMP="$(date +%F-%H%M%S)"
           echo "$STAMP" | sudo tee /var/backups/plusma-tribune/LATEST_STAMP >/dev/null
           if [ -d /var/www/plusma-tribune/web ]; then

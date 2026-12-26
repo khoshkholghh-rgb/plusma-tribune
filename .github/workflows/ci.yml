@@ -171,7 +171,8 @@ jobs:
           rsync -az --delete --exclude='uploads/' --exclude='data/' -e "$SSH_CMD" web/ "$TARGET:/var/www/plusma-tribune/web/"
           rsync -az --delete -e "$SSH_CMD" server/ "$TARGET:/var/www/plusma-tribune/server/"
           rsync -az --delete -e "$SSH_CMD" deploy/ "$TARGET:/var/www/plusma-tribune/deploy/"
-          rsync -az -e "$SSH_CMD" package.json "$TARGET:/var/www/plusma-tribune/package.json"
+          scp -i ~/.ssh/plusma_deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts package.json "$TARGET:/tmp/tribune-package.json"
+          $SSH_CMD "$TARGET" "sudo mv /tmp/tribune-package.json /var/www/plusma-tribune/package.json && sudo chmod 0644 /var/www/plusma-tribune/package.json"
 
       - name: Start systemd service, update edge-caddy tribune block & smoke test
         shell: bash

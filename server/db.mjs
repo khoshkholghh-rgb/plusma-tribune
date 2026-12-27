@@ -145,6 +145,8 @@ export function initDatabase(dbPath = process.env.TRIBUNE_DB_PATH || DEFAULT_DB_
       name TEXT DEFAULT '',
       role_tag TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'unsubscribed')),
+      consent_given INTEGER NOT NULL DEFAULT 0,
+      consent_at TEXT DEFAULT '',
       unsubscribe_token TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -169,6 +171,10 @@ export function initDatabase(dbPath = process.env.TRIBUNE_DB_PATH || DEFAULT_DB_
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  const nlCols = db.prepare('PRAGMA table_info(newsletter_subscribers)').all().map((c) => c.name);
+  if (!nlCols.includes('consent_given')) db.exec("ALTER TABLE newsletter_subscribers ADD COLUMN consent_given INTEGER NOT NULL DEFAULT 0");
+  if (!nlCols.includes('consent_at')) db.exec("ALTER TABLE newsletter_subscribers ADD COLUMN consent_at TEXT DEFAULT ''");
 
   seedInitialData(db, dbPath);
   return db;

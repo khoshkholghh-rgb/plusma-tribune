@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { initDatabase } from '../server/db.mjs';
 import { createAppServer } from '../server/server.mjs';
 import { runBackup } from '../server/backup.mjs';
+import { sanitizeHtml } from '../server/sanitize.mjs';
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tribune-test-'));
 const dbFile = path.join(tmpDir, 'test.db');
@@ -200,12 +202,23 @@ test('media upload, public forms, request inbox, newsletter subscribe & unsubscr
     body: JSON.stringify({ status: 'answered', admin_note: 'پاسخ ثبت شد' })
   })).status, 200);
 
-  // Newsletter subscribe + admin list + unsubscribe
-  assert.equal((await fetch(`${baseUrl}/api/public/newsletter/subscribe`, {
+  // Newsletter subscribe (requires consent) + admin list + unsubscribe
+  const noConsentRes = await fetch(`${baseUrl}/api/public/newsletter/subscribe`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: 'reader@example.com', name: 'خواننده', roleTag: 'سازنده' })
+  });
+  assert.equal(noConsentRes.status, 400);
+
+  assert.equal((await fetch(`${baseUrl}/api/public/newsletter/subscribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'reader@example.com', name: 'خواننده', roleTag: 'سازنده', consent: 'yes' })
   })).status, 201);
+
+  const consentRow = db.prepare("SELECT consent_given, consent_at FROM newsletter_subscribers WHERE email = 'reader@example.com'").get();
+  assert.equal(consentRow.consent_given, 1);
+  assert.ok(consentRow.consent_at && consentRow.consent_at.length > 0);
 
   const nlList = await (await fetch(`${baseUrl}/api/admin/newsletter`, { headers: { Cookie: admin.cookie } })).json();
   assert.ok(nlList.items.some((x) => x.email === 'reader@example.com' && x.status === 'active'));
@@ -300,3 +313,171 @@ test('XSS sanitization in CMS articles, CMS override precedence, unpublish, dele
   });
   assert.equal(del.status, 200);
 });
+
+test('sanitizeHtml resists common XSS bypass techniques and preserves safe markup', () => {
+  const payloads = [
+    '<scr<script>ipt>alert(1)</scr<script>ipt>',
+    '<a href="java&#x09;script:alert(1)">click</a>',
+    '<a href="&#106;avascript:alert(2)">click2</a>',
+    '<img src=/img/logo-plusma.png onerror=alert(3)>',
+    '<svg onload=alert(4)><path d="M0 0"/></svg>',
+    '<iframe srcdoc="<script>alert(5)</script>"></iframe>'
+  ];
+  for (const p of payloads) {
+    const out = sanitizeHtml(p);
+    assert.ok(!/alert\s*\(/i.test(out) || !/<(script|svg|iframe)/i.test(out), `Unexpected dangerous output for ${p}: ${out}`);
+    assert.ok(!/<script/i.test(out), `script tag survived: ${out}`);
+    assert.ok(!/\bonerror\b/i.test(out), `onerror survived: ${out}`);
+    assert.ok(!/\bonload\b/i.test(out), `onload survived: ${out}`);
+    assert.ok(!/javascript:/i.test(out), `javascript: survived: ${out}`);
+    assert.ok(!/<svg/i.test(out), `svg survived: ${out}`);
+    assert.ok(!/<iframe/i.test(out), `iframe survived: ${out}`);
+  }
+
+  const safe = '<p>متن امن <a href="/majalle/" title="مجله">لینک داخلی</a> و <img src="/img/logo-plusma.png" alt="لوگو"></p>';
+  const clean = sanitizeHtml(safe);
+  assert.ok(clean.includes('<p>متن امن'));
+  assert.ok(clean.includes('href="/majalle/"'));
+  assert.ok(clean.includes('src="/img/logo-plusma.png"'));
+});
+
+test('strict RBAC enforcement for author (draft-only edit/restore, no delete/publish) and reviewer', async () => {
+  const admin = await loginAs('test_super', 'SuperPass#2026!');
+
+  // Create two authors and a reviewer
+  for (const [u, n, p, r] of [
+    ['rbac_author1', 'نویسنده ۱', 'Author1Pass#2026!', 'author'],
+    ['rbac_author2', 'نویسنده ۲', 'Author2Pass#2026!', 'author'],
+    ['rbac_reviewer', 'بازبین', 'ReviewerPass#2026!', 'reviewer']
+  ]) {
+    const uRes = await fetch(`${baseUrl}/api/admin/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken },
+      body: JSON.stringify({ username: u, name: n, role: r, password: p })
+    });
+    assert.equal(uRes.status, 201);
+  }
+
+  const a1 = await loginAs('rbac_author1', 'Author1Pass#2026!');
+  const a2 = await loginAs('rbac_author2', 'Author2Pass#2026!');
+  const rev = await loginAs('rbac_reviewer', 'ReviewerPass#2026!');
+
+  // Author 1 creates draft article
+  const mk = await fetch(`${baseUrl}/api/admin/articles`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: a1.cookie, 'X-CSRF-Token': a1.data.csrfToken },
+    body: JSON.stringify({ slug: '/majalle/rbac-boundary-test/', title: 'تست مرزبندی دسترسی', summary: 'خلاصه', body_html: '<p>نسخه ۱</p>' })
+  });
+  assert.equal(mk.status, 201);
+  const { id } = await mk.json();
+
+  // Author 1 can edit while draft (creates rev 2)
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: a1.cookie, 'X-CSRF-Token': a1.data.csrfToken },
+    body: JSON.stringify({ body_html: '<p>نسخه ۲</p>' })
+  })).status, 200);
+
+  // Author 2 cannot edit Author 1's draft
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: a2.cookie, 'X-CSRF-Token': a2.data.csrfToken },
+    body: JSON.stringify({ title: 'تغییر غیرمجاز' })
+  })).status, 403);
+
+  const revs = await (await fetch(`${baseUrl}/api/admin/articles/${id}/revisions`, { headers: { Cookie: a1.cookie } })).json();
+  const rev1Id = revs.revisions.find((r) => r.version === 1).id;
+
+  // Author 1 can restore own draft
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}/restore/${rev1Id}`, {
+    method: 'POST',
+    headers: { Cookie: a1.cookie, 'X-CSRF-Token': a1.data.csrfToken }
+  })).status, 200);
+
+  // Author 1 moves to in_review -> can no longer edit or restore
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: a1.cookie, 'X-CSRF-Token': a1.data.csrfToken },
+    body: JSON.stringify({ status: 'in_review' })
+  })).status, 200);
+
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: a1.cookie, 'X-CSRF-Token': a1.data.csrfToken },
+    body: JSON.stringify({ title: 'ویرایش پس از ارسال' })
+  })).status, 403);
+
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}/restore/${rev1Id}`, {
+    method: 'POST',
+    headers: { Cookie: a1.cookie, 'X-CSRF-Token': a1.data.csrfToken }
+  })).status, 403);
+
+  // Author cannot delete or approve/publish
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}`, {
+    method: 'DELETE',
+    headers: { Cookie: a1.cookie, 'X-CSRF-Token': a1.data.csrfToken }
+  })).status, 403);
+
+  // Reviewer can approve, cannot publish or delete
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: rev.cookie, 'X-CSRF-Token': rev.data.csrfToken },
+    body: JSON.stringify({ status: 'approved' })
+  })).status, 200);
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}/transition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: rev.cookie, 'X-CSRF-Token': rev.data.csrfToken },
+    body: JSON.stringify({ status: 'published' })
+  })).status, 403);
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}`, {
+    method: 'DELETE',
+    headers: { Cookie: rev.cookie, 'X-CSRF-Token': rev.data.csrfToken }
+  })).status, 403);
+
+  // Cleanup by super_admin
+  assert.equal((await fetch(`${baseUrl}/api/admin/articles/${id}`, {
+    method: 'DELETE',
+    headers: { Cookie: admin.cookie, 'X-CSRF-Token': admin.data.csrfToken }
+  })).status, 200);
+});
+
+test('isolated backup & restore for SQLite + web/uploads with 14-version retention', async () => {
+  const bkpDir = path.join(tmpDir, 'retention-backups');
+  const uploadsDir = path.join(process.cwd(), 'web', 'uploads');
+  fs.mkdirSync(uploadsDir, { recursive: true });
+  const markerName = `backup-probe-${Date.now()}.txt`;
+  const markerPath = path.join(uploadsDir, markerName);
+  fs.writeFileSync(markerPath, 'plusma-tribune-upload-backup-probe', 'utf8');
+  uploadedFilesToClean.push(markerPath);
+
+  const bkp = runBackup(db, bkpDir, 14);
+  assert.ok(bkp.size > 0);
+  assert.ok(bkp.uploadsArchive);
+  const uploadsArchivePath = path.join(bkpDir, bkp.uploadsArchive);
+  assert.ok(fs.existsSync(uploadsArchivePath));
+
+  // Verify isolated restore of both SQLite and uploads archive
+  const isolatedRestoreDir = path.join(tmpDir, 'isolated-restore');
+  fs.mkdirSync(isolatedRestoreDir, { recursive: true });
+  const restoredDb = path.join(isolatedRestoreDir, 'tribune.db');
+  fs.copyFileSync(bkp.path, restoredDb);
+  const rdb = new DatabaseSync(restoredDb);
+  assert.equal(rdb.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+  rdb.close();
+
+  execFileSync('tar', ['-xzf', uploadsArchivePath, '-C', isolatedRestoreDir]);
+  const restoredMarker = path.join(isolatedRestoreDir, 'uploads', markerName);
+  assert.equal(fs.readFileSync(restoredMarker, 'utf8'), 'plusma-tribune-upload-backup-probe');
+
+  // Verify 14-version retention pruning
+  for (let i = 0; i < 16; i += 1) {
+    fs.writeFileSync(path.join(bkpDir, `tribune-2025-01-01T00-00-${String(i).padStart(2, '0')}-000Z.db`), 'x');
+    fs.writeFileSync(path.join(bkpDir, `uploads-2025-01-01T00-00-${String(i).padStart(2, '0')}-000Z.tar.gz`), 'x');
+  }
+  runBackup(db, bkpDir, 14);
+  const dbFiles = fs.readdirSync(bkpDir).filter((f) => f.startsWith('tribune-') && f.endsWith('.db'));
+  const tarFiles = fs.readdirSync(bkpDir).filter((f) => f.startsWith('uploads-') && f.endsWith('.tar.gz'));
+  assert.equal(dbFiles.length, 14);
+  assert.equal(tarFiles.length, 14);
+});
+

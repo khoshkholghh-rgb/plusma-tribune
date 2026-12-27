@@ -8,6 +8,7 @@ import {
   destroySession, authenticateUser, verifyCsrf, logAudit
 } from './auth.mjs';
 import { runBackup } from './backup.mjs';
+import { sanitizeHtml } from './sanitize.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const WEB_DIR = path.join(ROOT_DIR, 'web');
@@ -108,14 +109,6 @@ async function readJsonBody(req, maxBytes = 1024 * 1024) {
 
 function cleanStr(v, max = 500) {
   return String(v == null ? '' : v).trim().slice(0, max);
-}
-
-export function sanitizeHtml(html) {
-  return String(html == null ? '' : html)
-    .replace(/<\s*(script|iframe|object|embed|style|link|meta|base|form)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
-    .replace(/<\s*(script|iframe|object|embed|style|link|meta|base|form)\b[^>]*\/?>/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*(["'])\s*(?:javascript:|vbscript:|data:text\/html)[^"']*\2/gi, '$1="#"');
 }
 
 function isValidEmail(email) {
@@ -280,6 +273,10 @@ export function createAppServer(db) {
         const email = cleanStr(body.email, 160).toLowerCase();
         const name = cleanStr(body.name, 120);
         const roleTag = cleanStr(body.roleTag, 80);
+        const consentOk = body.consent === true || body.consent === 'yes' || body.consent === 'true' || body.consent === 'on';
+        if (!consentOk) {
+          return sendJson(res, 400, { ok: false, error: 'تأیید رضایت عضویت در خبرنامه الزامی است' });
+        }
         if (!isValidEmail(email)) {
           return sendJson(res, 400, { ok: false, error: 'لطفاً یک نشانی ایمیل معتبر وارد کنید' });
         }
@@ -288,12 +285,12 @@ export function createAppServer(db) {
           if (existing.status === 'active') {
             return sendJson(res, 200, { ok: true, already: true, message: 'این ایمیل پیش تر در خبرنامه تریبون عضو بوده است.' });
           }
-          db.prepare("UPDATE newsletter_subscribers SET status = 'active', name = ?, role_tag = ?, updated_at = datetime('now') WHERE id = ?")
+          db.prepare("UPDATE newsletter_subscribers SET status = 'active', name = ?, role_tag = ?, consent_given = 1, consent_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")
             .run(name, roleTag, existing.id);
           return sendJson(res, 200, { ok: true, message: 'عضویت شما در خبرنامه هفتگی تریبون دوباره فعال شد.' });
         }
         const unsubToken = crypto.randomBytes(20).toString('base64url');
-        db.prepare('INSERT INTO newsletter_subscribers (email, name, role_tag, unsubscribe_token) VALUES (?, ?, ?, ?)')
+        db.prepare("INSERT INTO newsletter_subscribers (email, name, role_tag, unsubscribe_token, consent_given, consent_at) VALUES (?, ?, ?, ?, 1, datetime('now'))")
           .run(email, name, roleTag, unsubToken);
         return sendJson(res, 201, { ok: true, message: 'عضویت شما در خبرنامه هفتگی پلاسما تریبون ثبت شد.' });
       }
@@ -484,8 +481,8 @@ export function createAppServer(db) {
         const id = Number(artMatch[1]);
         const art = db.prepare('SELECT * FROM articles WHERE id = ?').get(id);
         if (!art) return sendJson(res, 404, { ok: false, error: 'مطلب یافت نشد' });
-        if (auth.user.role === 'author' && art.author_id !== auth.user.id) {
-          return sendJson(res, 403, { ok: false, error: 'نویسنده فقط مطالب خود را ویرایش می کند' });
+        if (auth.user.role === 'author' && (art.author_id !== auth.user.id || art.status !== 'draft')) {
+          return sendJson(res, 403, { ok: false, error: 'نویسنده فقط پیش نویس های خود را ویرایش می کند' });
         }
         const body = await readJsonBody(req, 2 * 1024 * 1024);
         const title = cleanStr(body.title ?? art.title, 220);
@@ -564,8 +561,8 @@ export function createAppServer(db) {
         const art = db.prepare('SELECT * FROM articles WHERE id = ?').get(artId);
         const rev = db.prepare('SELECT * FROM article_revisions WHERE id = ? AND article_id = ?').get(revId, artId);
         if (!art || !rev) return sendJson(res, 404, { ok: false, error: 'نسخه یا مطلب یافت نشد' });
-        if (auth.user.role === 'author' && art.author_id !== auth.user.id) {
-          return sendJson(res, 403, { ok: false, error: 'دسترسی غیرمجاز' });
+        if (auth.user.role === 'author' && (art.author_id !== auth.user.id || art.status !== 'draft')) {
+          return sendJson(res, 403, { ok: false, error: 'نویسنده فقط نسخه های پیش نویس خود را بازیابی می کند' });
         }
         const nextVer = art.version + 1;
         db.prepare("UPDATE articles SET title = ?, summary = ?, body_html = ?, version = ?, updated_at = datetime('now') WHERE id = ?")

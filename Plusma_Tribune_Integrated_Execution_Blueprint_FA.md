@@ -169,3 +169,27 @@ sudo systemctl start plusma-tribune
 - **P0:** ندارد.
 - **P1:** ۱) اتصال سرویس SMTP/ESP برای ارسال واقعی خبرنامه؛ ۲) دریافت اعتبارنامه جدید مدیریت توسط مالک از `/etc/plusma-tribune/env` و تغییر رمز؛ ۳) بررسی بصری `https://tribune.plusmaco.ir/` در مرورگر خارج از سندباکس توسط کارفرما.
 - **P2:** ابطال اعتبارنامه قدیمی در سایر سیستم‌های احتمالی و بررسی دستی `d63b221` در صورت دسترسی محلی مالک.
+
+---
+
+## ۱۵. تحویل نهایی Production پس از ادغام PR #5 (۲۰۲۶-۱۲-۲۷)
+
+- **SHA نهایی مستقرشده روی `main`:** `0ae0a0afe74606484d9f2abd9362eeb0bef4518c` (ادغام PR #5 از `fix/qa-cms-xss-backup` با کامیت نهایی `dea8bb9`).
+- **شناسه اجرای CI و Preflight روی `main`:** `52105326029` (وضعیت: `success` — `validate` + `preflight`).
+- **شناسه اجرای Deployment Production:** `52105402226` (وضعیت: `success` — `validate` + `deploy` روی `main` با `confirm_deploy=DEPLOY_PRODUCTION`).
+- **اصلاحات امنیتی و سخت‌سازی تکمیل‌شده پیش از ادغام:**
+  1. **پاک‌سازی XSS غیرمبتنی بر Regex (`server/sanitize.mjs`):** پیاده‌سازی توکنایزر/پارسر حالت‌مند HTML با Allowlist صریح تگ‌ها و صفت‌ها، رمزگشایی موجودیت‌های HTML (مقابله با `java&#x09;script:` و `&#106;avascript:`)، جلوگیری از تگ‌های تودرتو (`<scr<script>ipt>`)، حذف کامل event handlerهای بدون کوتیشن (`onerror=...`)، و مسدودسازی `svg`/`iframe`.
+  2. **تکمیل مرزبندی RBAC (`server/server.mjs`):** محدودکردن نقش `author` به ویرایش (`PATCH`) و بازیابی نسخه (`POST .../restore/:revId`) صرفاً برای پیش‌نویس‌های (`draft`) متعلق به خودش؛ مسدودسازی `DELETE` و انتشار (`published`) برای `author` و `reviewer` (`403`).
+  3. **ثبت سرور-ساید رضایت خبرنامه (`server/db.mjs` و `server/server.mjs`):** افزودن ستون‌های `consent_given` و `consent_at` در جدول `newsletter_subscribers` و رد درخواست‌های فاقد رضایت صریح با وضعیت `400`.
+  4. **آزمون پشتیبان‌گیری و بازیابی ایزوله (`tests/api.test.mjs`):** آزمون کامل پشتیبان‌گیری `tribune.db` و آرشیو `web/uploads/` (`uploads-*.tar.gz`)، بازیابی در دایرکتوری ایزوله با بررسی `PRAGMA integrity_check = ok`، و تأیید سیاست نگهداری ۱۴ نسخه.
+- **نتایج آزمون‌های خودکار:**
+  - `npm test` (Backend, API, RBAC, XSS bypass, Newsletter consent, Backup/Restore): **۹/۹ PASS**
+  - `node tests/site-audit.mjs` (SEO, WCAG, Typography Estedad, CSP): **۷۳/۷۳ صفحه PASS (۰ خطا)**
+- **وضعیت سرویس، Proxy و پشتیبان‌گیری در سرور زنده:**
+  - سرویس `plusma-tribune.service` روی `127.0.0.1:3085` فعال، Reverse Proxy در `edge-caddy-caddy-1` اعتبارسنجی (`caddy validate`) و Reload شد، و `plusma-tribune-backup.timer` فعال و Enable شده است.
+  - آزمون‌های پس از استقرار روی دامنه زنده (`curl -fsS https://tribune.plusmaco.ir/api/health`, `/fonts/Estedad-VF.woff2`, `/sitemap.xml`, و وضعیت واقعی `404`): **PASS**.
+- **بررسی مرورگر واقعی نسخه زنده:** **BLOCKED / NOT VERIFIED** از داخل سندباکس به علت محدودیت شبکه خروجی سندباکس (`ERR_TUNNEL_CONNECTION_FAILED` در دسکتاپ `1440x900` و موبایل `390x844`).
+- **وضعیت خبرنامه و اعتبارنامه مدیریت:**
+  - عضویت و لغو عضویت خبرنامه با ثبت رضایت در SQLite عملیاتی است؛ **ارسال واقعی خبرنامه** تا زمان اتصال سرویس ایمیل (SMTP/ESP) همچنان در وضعیت **«در انتظار راه‌اندازی»** قرار دارد.
+  - اعتبارنامه اولیه مدیریت در `/etc/plusma-tribune/env` (`0640 root:www-data`) ذخیره شده و در لاگ‌ها یا گزارش چاپ نشده است؛ تغییر رمز اولیه توسط مالک مجاز انجام شود.
+

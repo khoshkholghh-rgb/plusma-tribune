@@ -152,6 +152,13 @@ jobs:
           fi
           CADDY_FILE=$(sudo docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' edge-caddy-caddy-1)
           sudo cp "$CADDY_FILE" "/var/backups/plusma-tribune/Caddyfile-${STAMP}"
+          if [ -f /etc/plusma-tribune/env ]; then
+            sudo cp /etc/plusma-tribune/env "/var/backups/plusma-tribune/env-${STAMP}"
+            sudo chmod 0600 "/var/backups/plusma-tribune/env-${STAMP}"
+          fi
+          if [ -f /etc/systemd/system/plusma-tribune.service ]; then
+            sudo cp /etc/systemd/system/plusma-tribune.service "/var/backups/plusma-tribune/plusma-tribune.service-${STAMP}"
+          fi
           if [ -f /var/lib/plusma-tribune/tribune.db ]; then
             cd /var/www/plusma-tribune && sudo -u www-data TRIBUNE_DB_PATH=/var/lib/plusma-tribune/tribune.db /usr/local/bin/node server/backup.mjs
           fi
@@ -183,8 +190,11 @@ jobs:
           set -euo pipefail
           export PATH="$PATH:/usr/local/bin:/usr/sbin:/sbin"
           sudo cp /var/www/plusma-tribune/deploy/systemd/plusma-tribune.service.template /etc/systemd/system/plusma-tribune.service
+          sudo cp /var/www/plusma-tribune/deploy/systemd/plusma-tribune-backup.service.template /etc/systemd/system/plusma-tribune-backup.service
+          sudo cp /var/www/plusma-tribune/deploy/systemd/plusma-tribune-backup.timer.template /etc/systemd/system/plusma-tribune-backup.timer
           sudo systemctl daemon-reload
-          sudo systemctl enable plusma-tribune
+          sudo systemctl enable plusma-tribune plusma-tribune-backup.timer
+          sudo systemctl start plusma-tribune-backup.timer
           sudo systemctl restart plusma-tribune
 
           CADDY_FILE=$(sudo docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' edge-caddy-caddy-1)

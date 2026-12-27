@@ -219,18 +219,19 @@
       </div>
 
       <div class="adm-card">
-        <div class="adm-card-h"><h2>افزودن مقاله چندرسانه ای و نکات کلیدی GEO</h2></div>
+        <div class="adm-card-h"><h2>افزودن یا ویرایش مقاله در CMS</h2></div>
+        <input id="p-edit-id" type="hidden" value="">
         <div class="adm-grid2">
-          <div class="adm-field"><label for="p-title">عنوان مطلب</label><input id="p-title" type="text" placeholder="عنوان مقاله ، اطلاعیه یا خبر"></div>
-          <div class="adm-field"><label for="p-salon">دسته / سالن</label><select id="p-salon"><option>مجله</option><option>نقشه راه پروژه</option><option>رسانه</option><option>پرسش و پاسخ</option><option>اطلاعیه سایت</option></select></div>
-          <div class="adm-field"><label for="p-cover">نشانی تصویر جلد (URL)</label><input id="p-cover" type="text" dir="ltr" placeholder="https://..."></div>
-          <div class="adm-field"><label for="p-audio">نشانی فایل صوتی / پادکست (اختیاری)</label><input id="p-audio" type="text" dir="ltr" placeholder="https://..."></div>
-          <div class="adm-field full"><label for="p-video">نشانی ویدئو (اختیاری)</label><input id="p-video" type="text" dir="ltr" placeholder="https://..."></div>
-          <div class="adm-field full"><label for="p-summary">چکیده مطلب</label><textarea id="p-summary" placeholder="خلاصه یک یا دو خطی برای نمایش در کارت"></textarea></div>
-          <div class="adm-field full"><label for="p-geo">نکات کلیدی GEO و سئو (هر نکته در یک خط)</label><textarea id="p-geo" placeholder="نکته اول برای موتورهای جستجو و هوش مصنوعی..."></textarea></div>
+          <div class="adm-field"><label for="p-title">عنوان مطلب</label><input id="p-title" type="text" placeholder="عنوان مقاله یا راهنما"></div>
+          <div class="adm-field"><label for="p-slug">نشانی یکتا (Slug)</label><input id="p-slug" type="text" dir="ltr" placeholder="/majalle/my-article/"></div>
+          <div class="adm-field"><label for="p-salon">سالن</label><select id="p-salon"><option value="majalle">مجله</option><option value="naghshe-rah">نقشه راه پروژه</option><option value="resane">رسانه</option><option value="porsesh">پرسش و پاسخ</option></select></div>
+          <div class="adm-field"><label for="p-axis">محور تخصصی</label><select id="p-axis"><option value="cost-investment">هزینه و سرمایه گذاری</option><option value="contracts-law">قرارداد و حقوق</option><option value="contracting-management">مدیریت پیمانکاری</option><option value="project-finance">مالی پروژه</option><option value="quality-engineering">کیفیت و مهندسی</option><option value="building-regulations">قوانین و مقررات</option></select></div>
+          <div class="adm-field full"><label for="p-summary">چکیده مطلب</label><textarea id="p-summary" placeholder="خلاصه یک یا دو خطی برای سئو و کارت"></textarea></div>
+          <div class="adm-field full"><label for="p-body">متن کامل مقاله (HTML یا پاراگراف)</label><textarea id="p-body" rows="6" placeholder="<p>متن مقاله...</p>"></textarea></div>
         </div>
         <div class="adm-top-actions">
-          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-post">+ انتشار یا ذخیره پیش نویس</button>
+          <button type="button" class="adm-btn adm-btn-primary" id="adm-add-post">+ ذخیره پیش نویس / بروزرسانی</button>
+          <button type="button" class="adm-btn" id="adm-cancel-edit" hidden>انصراف از ویرایش</button>
         </div>
       </div>
 
@@ -246,7 +247,7 @@
         <div class="adm-grid2">
           <div class="adm-field"><label for="m-file">انتخاب فایل از سیستم (تصویر ، صوت ، ویدئو ، PDF)</label><input id="m-file" type="file" accept="image/*,audio/*,video/*,.pdf"></div>
           <div class="adm-field"><label for="m-title">عنوان رسانه</label><input id="m-title" type="text" placeholder="نام فایل یا توضیح کوتاه"></div>
-          <div class="adm-field"><label for="m-type">نوع رسانه</label><select id="m-type"><option value="image">تصویر</option><option value="audio">صوت / پادکست</option><option value="video">ویدئو</option><option value="file">سند / PDF</option></select></div>
+          <div class="adm-field"><label for="m-type">نوع رسانه</label><select id="m-type"><option value="image">تصویر</option><option value="audio">صوت / پادکست</option><option value="video">ویدئو</option><option value="document">سند / PDF</option></select></div>
           <div class="adm-field"><label for="m-url">یا نشانی مستقیم فایل (URL)</label><input id="m-url" type="text" dir="ltr" placeholder="/img/... یا https://..."></div>
         </div>
         <div class="adm-top-actions">

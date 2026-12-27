@@ -8,6 +8,7 @@ import {
   destroySession, authenticateUser, verifyCsrf, logAudit
 } from './auth.mjs';
 import { runBackup } from './backup.mjs';
+import { sanitizeHtml } from './sanitize.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const WEB_DIR = path.join(ROOT_DIR, 'web');
@@ -272,6 +273,10 @@ export function createAppServer(db) {
         const email = cleanStr(body.email, 160).toLowerCase();
         const name = cleanStr(body.name, 120);
         const roleTag = cleanStr(body.roleTag, 80);
+        const consentOk = body.consent === true || body.consent === 'yes' || body.consent === 'true' || body.consent === 'on';
+        if (!consentOk) {
+          return sendJson(res, 400, { ok: false, error: 'تأیید رضایت عضویت در خبرنامه الزامی است' });
+        }
         if (!isValidEmail(email)) {
           return sendJson(res, 400, { ok: false, error: 'لطفاً یک نشانی ایمیل معتبر وارد کنید' });
         }
@@ -280,12 +285,12 @@ export function createAppServer(db) {
           if (existing.status === 'active') {
             return sendJson(res, 200, { ok: true, already: true, message: 'این ایمیل پیش تر در خبرنامه تریبون عضو بوده است.' });
           }
-          db.prepare("UPDATE newsletter_subscribers SET status = 'active', name = ?, role_tag = ?, updated_at = datetime('now') WHERE id = ?")
+          db.prepare("UPDATE newsletter_subscribers SET status = 'active', name = ?, role_tag = ?, consent_given = 1, consent_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")
             .run(name, roleTag, existing.id);
           return sendJson(res, 200, { ok: true, message: 'عضویت شما در خبرنامه هفتگی تریبون دوباره فعال شد.' });
         }
         const unsubToken = crypto.randomBytes(20).toString('base64url');
-        db.prepare('INSERT INTO newsletter_subscribers (email, name, role_tag, unsubscribe_token) VALUES (?, ?, ?, ?)')
+        db.prepare("INSERT INTO newsletter_subscribers (email, name, role_tag, unsubscribe_token, consent_given, consent_at) VALUES (?, ?, ?, ?, 1, datetime('now'))")
           .run(email, name, roleTag, unsubToken);
         return sendJson(res, 201, { ok: true, message: 'عضویت شما در خبرنامه هفتگی پلاسما تریبون ثبت شد.' });
       }
@@ -438,19 +443,20 @@ export function createAppServer(db) {
         if (!title || !isValidSlug(slug)) {
           return sendJson(res, 400, { ok: false, error: 'عنوان و مسیر معتبر (مانند /majalle/sample/) الزامی است' });
         }
+        const safeBody = sanitizeHtml(String(body.body_html || '').slice(0, 200000));
         try {
           const info = db.prepare(`
             INSERT INTO articles (slug, title, salon, axis, summary, body_html, author_id, status, is_sponsored, sponsor_name, version)
             VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, 1)
           `).run(
             slug, title, cleanStr(body.salon || 'majalle', 40), cleanStr(body.axis || 'cost-investment', 60),
-            cleanStr(body.summary, 600), String(body.body_html || '').slice(0, 200000),
+            cleanStr(body.summary, 600), safeBody,
             auth.user.id, body.is_sponsored ? 1 : 0, cleanStr(body.sponsor_name, 120)
           );
           const id = Number(info.lastInsertRowid);
           db.prepare(
             "INSERT INTO article_revisions (article_id, version, title, summary, body_html, status, editor_id, note) VALUES (?, 1, ?, ?, ?, 'draft', ?, 'ایجاد پیش نویس')"
-          ).run(id, title, cleanStr(body.summary, 600), String(body.body_html || '').slice(0, 200000), auth.user.id);
+          ).run(id, title, cleanStr(body.summary, 600), safeBody, auth.user.id);
           logAudit(db, auth, 'article.create', 'article', id, slug, req);
           return sendJson(res, 201, { ok: true, id });
         } catch {
@@ -459,19 +465,29 @@ export function createAppServer(db) {
       }
 
       const artMatch = pathname.match(/^\/api\/admin\/articles\/(\d+)$/);
+      if (artMatch && method === 'DELETE') {
+        const auth = requireAuth(req, res, 'articles:publish', true);
+        if (!auth) return;
+        const id = Number(artMatch[1]);
+        const art = db.prepare('SELECT id, slug FROM articles WHERE id = ?').get(id);
+        if (!art) return sendJson(res, 404, { ok: false, error: 'مطلب یافت نشد' });
+        db.prepare('DELETE FROM articles WHERE id = ?').run(id);
+        logAudit(db, auth, 'article.delete', 'article', id, art.slug, req);
+        return sendJson(res, 200, { ok: true });
+      }
       if (artMatch && method === 'PATCH') {
         const auth = requireAuth(req, res, 'articles:write', true);
         if (!auth) return;
         const id = Number(artMatch[1]);
         const art = db.prepare('SELECT * FROM articles WHERE id = ?').get(id);
         if (!art) return sendJson(res, 404, { ok: false, error: 'مطلب یافت نشد' });
-        if (auth.user.role === 'author' && art.author_id !== auth.user.id) {
-          return sendJson(res, 403, { ok: false, error: 'نویسنده فقط مطالب خود را ویرایش می کند' });
+        if (auth.user.role === 'author' && (art.author_id !== auth.user.id || art.status !== 'draft')) {
+          return sendJson(res, 403, { ok: false, error: 'نویسنده فقط پیش نویس های خود را ویرایش می کند' });
         }
         const body = await readJsonBody(req, 2 * 1024 * 1024);
         const title = cleanStr(body.title ?? art.title, 220);
         const summary = cleanStr(body.summary ?? art.summary, 600);
-        const bodyHtml = String(body.body_html ?? art.body_html).slice(0, 200000);
+        const bodyHtml = sanitizeHtml(String(body.body_html ?? art.body_html).slice(0, 200000));
         const nextVer = art.version + 1;
 
         db.prepare(`
@@ -545,8 +561,8 @@ export function createAppServer(db) {
         const art = db.prepare('SELECT * FROM articles WHERE id = ?').get(artId);
         const rev = db.prepare('SELECT * FROM article_revisions WHERE id = ? AND article_id = ?').get(revId, artId);
         if (!art || !rev) return sendJson(res, 404, { ok: false, error: 'نسخه یا مطلب یافت نشد' });
-        if (auth.user.role === 'author' && art.author_id !== auth.user.id) {
-          return sendJson(res, 403, { ok: false, error: 'دسترسی غیرمجاز' });
+        if (auth.user.role === 'author' && (art.author_id !== auth.user.id || art.status !== 'draft')) {
+          return sendJson(res, 403, { ok: false, error: 'نویسنده فقط نسخه های پیش نویس خود را بازیابی می کند' });
         }
         const nextVer = art.version + 1;
         db.prepare("UPDATE articles SET title = ?, summary = ?, body_html = ?, version = ?, updated_at = datetime('now') WHERE id = ?")
@@ -714,7 +730,9 @@ export function createAppServer(db) {
         const cmsArt = db.prepare("SELECT * FROM articles WHERE slug = ? AND status = 'published' AND length(trim(body_html)) > 0").get(normSlug);
         if (cmsArt) {
           const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-          const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(cmsArt.title)} | پلاسما تریبون</title><meta name="description" content="${escHtml(cmsArt.summary)}"><link rel="stylesheet" href="/design-system/tokens.css"><link rel="stylesheet" href="/design-system/components.css"><link rel="stylesheet" href="/css/plasma.css"><link rel="stylesheet" href="/css/pages.css"></head><body class="inner-page trb-page"><main id="main" class="p-main wrap" style="padding-block:48px;max-width:74ch"><nav class="p-crumb"><a href="/">پلاسما تریبون</a> › <a href="/majalle/">مجله</a> › <span>${escHtml(cmsArt.title)}</span></nav><h1>${escHtml(cmsArt.title)}</h1><p class="p-lead">${escHtml(cmsArt.summary)}</p><article class="p-prose">${cmsArt.body_html}</article></main></body></html>`;
+          const canonical = `https://tribune.plusmaco.ir${cmsArt.slug}`;
+          const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: cmsArt.title, description: cmsArt.summary, url: canonical, datePublished: cmsArt.published_at || cmsArt.created_at });
+          const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(cmsArt.title)} | پلاسما تریبون</title><meta name="description" content="${escHtml(cmsArt.summary)}"><link rel="canonical" href="${escHtml(canonical)}"><meta property="og:type" content="article"><meta property="og:title" content="${escHtml(cmsArt.title)}"><meta property="og:description" content="${escHtml(cmsArt.summary)}"><meta property="og:url" content="${escHtml(canonical)}"><link rel="preload" href="/fonts/Estedad-VF.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/design-system/tokens.css"><link rel="stylesheet" href="/design-system/components.css"><link rel="stylesheet" href="/css/plasma.css"><link rel="stylesheet" href="/css/pages.css"><script type="application/ld+json">${ld}</script></head><body class="inner-page trb-page"><main id="main" class="p-main wrap" style="padding-block:48px;max-width:74ch"><nav class="p-crumb" aria-label="مسیر صفحه"><a href="/">پلاسما تریبون</a> › <a href="/majalle/">مجله</a> › <span aria-current="page">${escHtml(cmsArt.title)}</span></nav><h1>${escHtml(cmsArt.title)}</h1><p class="p-lead">${escHtml(cmsArt.summary)}</p><article class="p-prose">${sanitizeHtml(cmsArt.body_html)}</article></main></body></html>`;
           res.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8',
             'Content-Security-Policy': CSP_POLICY,

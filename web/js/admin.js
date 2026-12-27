@@ -129,10 +129,20 @@
     var catList = $('adm-posts-list');
     if (catList) {
       catList.innerHTML = articlesCache.map(function (a) {
-        var btn = a.status === 'draft'
-          ? '<button type="button" class="adm-btn adm-btn-sm" data-art-tr="' + a.id + ':in_review">ارسال به بازبینی</button>'
-          : '';
-        return '<div class="adm-row-item"><div><strong>' + esc(a.title) + '</strong><span>' + esc(a.axis) + ' · ' + esc(STATUS_LABELS[a.status] || a.status) + ' · نسخه ' + a.version + '</span></div><div class="adm-top-actions">' + btn + '<a class="adm-btn adm-btn-sm" href="' + esc(a.slug) + '" target="_blank" rel="noopener">مشاهده ↗</a></div></div>';
+        var btns = '';
+        if (a.status === 'draft') {
+          btns += '<button type="button" class="adm-btn adm-btn-sm" data-art-tr="' + a.id + ':in_review">ارسال به بازبینی</button>';
+        } else if (a.status === 'published' && (currentUser.role === 'editor_in_chief' || currentUser.role === 'super_admin')) {
+          btns += '<button type="button" class="adm-btn adm-btn-sm" data-art-tr="' + a.id + ':draft">بازگشت از انتشار</button>';
+        }
+        btns += '<button type="button" class="adm-btn adm-btn-sm" data-art-edit="' + a.id + '">ویرایش</button>';
+        if (a.version > 1) {
+          btns += '<button type="button" class="adm-btn adm-btn-sm" data-art-restore="' + a.id + '">بازیابی نسخه قبل</button>';
+        }
+        if (currentUser.role === 'editor_in_chief' || currentUser.role === 'super_admin') {
+          btns += '<button type="button" class="adm-btn adm-btn-danger adm-btn-sm" data-art-del="' + a.id + '">حذف</button>';
+        }
+        return '<div class="adm-row-item"><div><strong>' + esc(a.title) + '</strong><span>' + esc(a.slug) + ' · ' + esc(STATUS_LABELS[a.status] || a.status) + ' · نسخه ' + a.version + '</span></div><div class="adm-top-actions">' + btns + '<a class="adm-btn adm-btn-sm" href="' + esc(a.slug) + '" target="_blank" rel="noopener">مشاهده ↗</a></div></div>';
       }).join('');
     }
   }
@@ -240,6 +250,44 @@
       } catch (err) { toast(err.message); }
     }
 
+    var editBtn = e.target.closest('[data-art-edit]');
+    if (editBtn) {
+      var art = articlesCache.find(function (x) { return String(x.id) === editBtn.getAttribute('data-art-edit'); });
+      if (art) {
+        if ($('p-edit-id')) $('p-edit-id').value = String(art.id);
+        if ($('p-title')) $('p-title').value = art.title || '';
+        if ($('p-slug')) { $('p-slug').value = art.slug || ''; $('p-slug').readOnly = true; }
+        if ($('p-salon')) $('p-salon').value = art.salon || 'majalle';
+        if ($('p-axis')) $('p-axis').value = art.axis || 'cost-investment';
+        if ($('p-summary')) $('p-summary').value = art.summary || '';
+        if ($('p-body')) $('p-body').value = art.body_html || '';
+        if ($('adm-cancel-edit')) $('adm-cancel-edit').hidden = false;
+        switchPanel('p-catalog');
+      }
+    }
+
+    var restBtn = e.target.closest('[data-art-restore]');
+    if (restBtn) {
+      var aid = restBtn.getAttribute('data-art-restore');
+      try {
+        var rData = await api('/api/admin/articles/' + aid + '/revisions');
+        var prev = (rData.revisions || [])[1];
+        if (!prev) { toast('نسخه قبلی یافت نشد.'); return; }
+        await api('/api/admin/articles/' + aid + '/restore/' + prev.id, { method: 'POST' });
+        toast('مطلب به نسخه ' + prev.version + ' بازیابی شد.');
+        await loadAllData();
+      } catch (err) { toast(err.message); }
+    }
+
+    var delBtn = e.target.closest('[data-art-del]');
+    if (delBtn) {
+      try {
+        await api('/api/admin/articles/' + delBtn.getAttribute('data-art-del'), { method: 'DELETE' });
+        toast('مطلب حذف شد.');
+        await loadAllData();
+      } catch (err) { toast(err.message); }
+    }
+
     var uBtn = e.target.closest('[data-user-toggle]');
     if (uBtn) {
       var up = uBtn.getAttribute('data-user-toggle').split(':');
@@ -332,11 +380,46 @@
     });
   }
 
+  // Create or Update article in CMS
+  function resetPostForm() {
+    if ($('p-edit-id')) $('p-edit-id').value = '';
+    if ($('p-title')) $('p-title').value = '';
+    if ($('p-slug')) { $('p-slug').value = ''; $('p-slug').readOnly = false; }
+    if ($('p-summary')) $('p-summary').value = '';
+    if ($('p-body')) $('p-body').value = '';
+    if ($('adm-cancel-edit')) $('adm-cancel-edit').hidden = true;
+  }
+  if ($('adm-cancel-edit')) $('adm-cancel-edit').addEventListener('click', resetPostForm);
+  if ($('adm-add-post')) {
+    $('adm-add-post').addEventListener('click', async function () {
+      var editId = $('p-edit-id') ? $('p-edit-id').value.trim() : '';
+      var payload = {
+        title: $('p-title') ? $('p-title').value.trim() : '',
+        slug: $('p-slug') ? $('p-slug').value.trim() : '',
+        salon: $('p-salon') ? $('p-salon').value : 'majalle',
+        axis: $('p-axis') ? $('p-axis').value : 'cost-investment',
+        summary: $('p-summary') ? $('p-summary').value.trim() : '',
+        body_html: $('p-body') ? $('p-body').value : ''
+      };
+      try {
+        if (editId) {
+          await api('/api/admin/articles/' + editId, { method: 'PATCH', body: payload });
+          toast('مطلب بروزرسانی شد.');
+        } else {
+          await api('/api/admin/articles', { method: 'POST', body: payload });
+          toast('پیش نویس جدید در CMS ذخیره شد.');
+        }
+        resetPostForm();
+        await loadAllData();
+      } catch (err) { toast(err.message); }
+    });
+  }
+
   // Add media
   if ($('adm-add-media')) {
     $('adm-add-media').addEventListener('click', async function () {
       var title = ($('m-title') && $('m-title').value.trim()) || '';
-      var kind = ($('m-kind') && $('m-kind').value) || 'image';
+      var kind = ($('m-type') && $('m-type').value) || 'image';
       var url = ($('m-url') && $('m-url').value.trim()) || '';
       var fileInput = $('m-file');
       var file = fileInput && fileInput.files && fileInput.files[0];

@@ -179,7 +179,7 @@
       engineer: {
         desc: 'از کنترل مقررات با دانا و تنظیم قرارداد با تدوین تا کنترل کیفیت کارگاه در پلاسما QC کنار تیم اجرایی شما هستیم .',
         links: [
-          { href: '/products/qanun-yar/', label: 'ورود به دانا', cls: 'btn btn-primary lift' },
+          { href: '/products/dana/', label: 'ورود به دانا', cls: 'btn btn-primary lift' },
           { href: 'https://qc.plusmaco.ir/', label: 'پلاسما کنترل کیفیت', cls: 'btn btn-ghost lift' }
         ]
       },
